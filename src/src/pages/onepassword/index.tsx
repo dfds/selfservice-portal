@@ -1,0 +1,480 @@
+import React from "react";
+import { ExternalLink } from "lucide-react";
+import {
+  useBeginOnePasswordRecovery,
+  useFinishOnePasswordRecovery,
+  useMyOnePasswordAccount,
+  useOnePasswordLink,
+  type OnePasswordMe,
+} from "@/state/remote/queries/onepassword";
+import { useConfirmAction } from "@/hooks/useConfirmAction";
+import { useMutationToast } from "@/hooks/useMutationToast";
+import { queryClient } from "@/state/remote/client";
+import { useRybbit } from "@/RybbitContext";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { InfoAlert } from "@/components/ui/InfoAlert";
+import { SectionLabel } from "@/components/ui/SectionLabel";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+
+const QUERY_KEY = ["onepassword", "me"];
+const SIGN_IN_URL = "https://dfds.1password.com/signin";
+const SUPPORT_CHANNEL_URL = "slack://dfds.slack.com/archives/C9948TVRC";
+/** How long the "done" message replaces the start button after a completion. */
+const DONE_FOR_MS = 60 * 60_000;
+
+function fmtTime(ts: string): string {
+  return new Date(ts).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
+function SupportLink() {
+  return (
+    <a
+      href={SUPPORT_CHANNEL_URL}
+      className="text-action hover:underline font-mono text-[0.75rem]"
+    >
+      #dev-peer-support
+    </a>
+  );
+}
+
+function Header() {
+  return (
+    <div className="mb-6 animate-fade-up">
+      <div className="font-mono text-[0.6875rem] font-semibold tracking-[0.15em] uppercase text-action mb-1.5">
+        {"// 1Password"}
+      </div>
+      <h1 className="font-mono text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-primary">
+        Account recovery
+      </h1>
+      <p className="text-description mt-1.5">
+        Recover your 1Password account if you have lost your password or Secret
+        Key.
+      </p>
+    </div>
+  );
+}
+
+const STATE_LABEL: Record<string, string> = {
+  ACTIVE: "Active",
+  RECOVERY_STARTED: "Recovery started",
+  RECOVERY_ACCEPTED: "Recovery accepted",
+  SUSPENDED: "Suspended",
+};
+
+/** The dot pulses while a recovery is in progress. */
+function StateIndicator({ state }: { state: string }) {
+  const busy = state.startsWith("RECOVERY_");
+  const color =
+    state === "ACTIVE"
+      ? "var(--color-success)"
+      : busy
+      ? "var(--color-warning)"
+      : state === "SUSPENDED"
+      ? "var(--color-error)"
+      : "var(--color-text-muted)";
+  const label =
+    STATE_LABEL[state] ??
+    state.charAt(0) + state.slice(1).toLowerCase().replace(/_/g, " ");
+  return (
+    <span className="inline-flex items-center gap-2 text-primary">
+      <span className="relative flex size-2">
+        {busy && (
+          <span
+            className="absolute inline-flex size-full rounded-full opacity-60 animate-ping"
+            style={{ background: color }}
+          />
+        )}
+        <span
+          className="relative inline-flex size-2 rounded-full"
+          style={{ background: color }}
+        />
+      </span>
+      {label}
+    </span>
+  );
+}
+
+function AccountCard({ account }: { account: OnePasswordMe["account"] }) {
+  if (!account) return null;
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <SectionLabel as="h2" className="mb-3 block">
+          Your 1Password account
+        </SectionLabel>
+        <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[0.8125rem] items-center">
+          <span className="text-muted">Name</span>
+          <span className="text-primary">{account.name || "Unknown"}</span>
+          <span className="text-muted">Email</span>
+          <span className="text-primary break-all">{account.email}</span>
+          <span className="text-muted">State</span>
+          <span>
+            <StateIndicator state={account.state} />
+          </span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function StepCard({
+  title,
+  children,
+  actions,
+}: {
+  title: string;
+  children: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <SectionLabel as="h2" className="mb-3 block">
+          {title}
+        </SectionLabel>
+        <div className="text-description space-y-2">{children}</div>
+        {actions && (
+          <div className="flex items-center gap-3 flex-wrap mt-4">
+            {actions}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function DegradedNote({ me }: { me: OnePasswordMe }) {
+  if (!me.completionDegraded) return null;
+  return (
+    <InfoAlert variant="warning">
+      Completion may be delayed. Cloud Engineering has been notified and will
+      finish it by hand if needed.
+    </InfoAlert>
+  );
+}
+
+function LastRequestNote({ me }: { me: OnePasswordMe }) {
+  switch (me.lastRequest?.status) {
+    case "Closed":
+      return (
+        <InfoAlert variant="info">
+          Your last recovery ended outside the portal. Either a 1Password
+          administrator finished it, or you signed in with your old password,
+          which cancels it. Start a new one if you still need it.
+        </InfoAlert>
+      );
+    case "Expired":
+      return (
+        <InfoAlert variant="info">
+          Your last recovery expired before it was finished. Start a new one if
+          you still need it.
+        </InfoAlert>
+      );
+    case "Failed":
+      return (
+        <InfoAlert variant="warning">
+          Your last recovery, requested {fmtTime(me.lastRequest.requestedAt)},
+          failed. Start a new one, or ask in <SupportLink />.
+        </InfoAlert>
+      );
+    default:
+      return null;
+  }
+}
+
+function StartCard({ me }: { me: OnePasswordMe }) {
+  const { trackEvent } = useRybbit();
+  const begin = useBeginOnePasswordRecovery();
+  const confirm = useConfirmAction({
+    mutation: begin,
+    buildPayload: (account: OnePasswordMe) => ({ account }),
+    invalidateKeys: [QUERY_KEY],
+    successMessage: "Recovery started. Check your inbox.",
+    errorMessage: "Could not start the recovery",
+    onSuccess: (data) => {
+      queryClient.setQueryData(QUERY_KEY, data);
+      trackEvent("onepassword:recovery:begin");
+    },
+    // The refreshed account explains a refusal: cap, protected or state.
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+      confirm.setTarget(null);
+    },
+  });
+
+  return (
+    <>
+      <StepCard
+        title="Recover your account"
+        actions={
+          <Button variant="action" onClick={() => confirm.setTarget(me)}>
+            Start recovery
+          </Button>
+        }
+      >
+        <p>
+          1Password emails you a link to set up your account again, with a new
+          password and a new Secret Key. Your vaults and items stay as they are.
+        </p>
+      </StepCard>
+      <ConfirmDialog
+        {...confirm.dialogProps}
+        title="Start 1Password recovery?"
+        description={
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              You are signed out of 1Password on every device straight away.
+            </li>
+            <li>
+              1Password sends an email to{" "}
+              <strong className="text-primary">{me.account?.email}</strong> with
+              a link to recover your account.
+            </li>
+            <li>
+              You choose a new password and get a new Secret Key. Two-factor
+              authentication is reset, so set it up again afterwards.
+            </li>
+            <li>
+              Signing in with your old password before you finish cancels the
+              recovery.
+            </li>
+          </ul>
+        }
+        confirmLabel="Start recovery"
+        confirmLoadingLabel="Starting…"
+        confirmVariant="destructive"
+      />
+    </>
+  );
+}
+
+function InboxCard({ me }: { me: OnePasswordMe }) {
+  return (
+    <StepCard title="Check your inbox">
+      <p>
+        {me.lastRequest && (
+          <>
+            You started the recovery on {fmtTime(me.lastRequest.requestedAt)}.{" "}
+          </>
+        )}
+        1Password sent an email to{" "}
+        <strong className="text-primary">{me.account?.email}</strong>. Open the
+        link in it, choose your new password and save your new Secret Key.
+      </p>
+      <p>
+        The portal finishes the recovery once you are done. This page updates by
+        itself.
+      </p>
+    </StepCard>
+  );
+}
+
+function FinishingCard({ me }: { me: OnePasswordMe }) {
+  const { trackEvent } = useRybbit();
+  const finish = useFinishOnePasswordRecovery();
+  const fire = useMutationToast(finish, {
+    invalidateKeys: [QUERY_KEY],
+    successMessage: "Recovery finished",
+    errorMessage: "Could not finish the recovery yet",
+    onSuccess: (data) => {
+      queryClient.setQueryData(QUERY_KEY, data);
+      trackEvent("onepassword:recovery:finish");
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: QUERY_KEY }),
+  });
+
+  return (
+    <StepCard
+      title="Finishing your recovery"
+      actions={
+        me._links.completeRecovery && (
+          <>
+            <Button
+              variant="action"
+              disabled={finish.isPending}
+              onClick={() => fire({ account: me })}
+            >
+              {finish.isPending && <Spinner size="sm" />}
+              {finish.isPending ? "Finishing…" : "Finish recovery"}
+            </Button>
+            {finish.isPending && (
+              <span className="text-[0.75rem] text-secondary">
+                This can take a few minutes.
+              </span>
+            )}
+          </>
+        )
+      }
+    >
+      <p>
+        You have set your new password. The portal is finishing the recovery,
+        which takes about a minute. Use the button if you don't want to wait.
+      </p>
+    </StepCard>
+  );
+}
+
+function DoneAlert() {
+  return (
+    <InfoAlert variant="success">
+      <p className="font-semibold mb-1">Recovery complete</p>
+      <p className="mb-2">
+        Sign in with your new Secret Key and password, then set up two-factor
+        authentication again.
+      </p>
+      <a
+        href={SIGN_IN_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1.5 text-action hover:underline"
+      >
+        Open 1Password
+        <ExternalLink size={12} aria-hidden="true" />
+      </a>
+    </InfoAlert>
+  );
+}
+
+function isRecentlyDone(me: OnePasswordMe): boolean {
+  const req = me.lastRequest;
+  if (req?.status !== "Completed" || !req.completedAt) return false;
+  return Date.now() - new Date(req.completedAt).getTime() < DONE_FOR_MS;
+}
+
+/** The cards for an account in the caller's current state. */
+function Recovery({ me }: { me: OnePasswordMe }) {
+  const state = me.account?.state;
+  const portalStarted = me.lastRequest?.status === "Started";
+
+  if (state === "RECOVERY_STARTED") {
+    if (!portalStarted) {
+      return (
+        <InfoAlert variant="info">
+          A 1Password administrator started a recovery of your account. Follow
+          the email from 1Password; the administrator finishes it.
+        </InfoAlert>
+      );
+    }
+    return (
+      <>
+        <InboxCard me={me} />
+        <DegradedNote me={me} />
+      </>
+    );
+  }
+
+  if (state === "RECOVERY_ACCEPTED") {
+    if (!portalStarted) {
+      return (
+        <InfoAlert variant="info">
+          A 1Password administrator started this recovery, so they need to
+          finish it in 1Password. Ask in <SupportLink /> for help.
+        </InfoAlert>
+      );
+    }
+    return (
+      <>
+        <FinishingCard me={me} />
+        <DegradedNote me={me} />
+      </>
+    );
+  }
+
+  switch (me.eligibility.reason) {
+    case "not-found":
+      return (
+        <InfoAlert variant="info">
+          <p className="font-semibold mb-1">No 1Password account found</p>
+          <p>
+            No 1Password account uses the DFDS email address you signed in with.{" "}
+            Ask in <SupportLink /> for help.
+          </p>
+        </InfoAlert>
+      );
+    case "unavailable":
+      return (
+        <InfoAlert variant="warning">
+          The 1Password service did not answer. Try again in a few minutes.
+        </InfoAlert>
+      );
+    case "protected":
+      return (
+        <InfoAlert variant="info">
+          <p className="font-semibold mb-1">Not available for this account</p>
+          <p>
+            Accounts with administrator rights in 1Password can't be recovered
+            from the portal. Cloud Engineering can recover it for you. Ask in{" "}
+            <SupportLink /> for help.
+          </p>
+        </InfoAlert>
+      );
+    case "state":
+      return (
+        <InfoAlert variant="info">
+          <p className="font-semibold mb-1">Not available for this account</p>
+          <p>
+            Only active 1Password members can be recovered from the portal. Ask
+            in <SupportLink /> for help.
+          </p>
+        </InfoAlert>
+      );
+    case "cap":
+      return (
+        <InfoAlert variant="warning">
+          Too many recoveries are in progress right now. Try again in an hour.
+        </InfoAlert>
+      );
+  }
+
+  if (!me._links.beginRecovery) return null;
+  // No start button right after a completion, so a second recovery isn't one click away.
+  if (isRecentlyDone(me)) return <DoneAlert />;
+  return (
+    <>
+      <LastRequestNote me={me} />
+      <DegradedNote me={me} />
+      <StartCard me={me} />
+    </>
+  );
+}
+
+export default function OnePasswordPage() {
+  const link = useOnePasswordLink();
+  const { data: me, isFetched, isError } = useMyOnePasswordAccount(link.href);
+
+  let main: React.ReactNode;
+  if (!isFetched && !me) {
+    main = (
+      <>
+        <Skeleton className="h-[118px] w-full" />
+        <Skeleton className="h-[140px] w-full" />
+      </>
+    );
+  } else if (isError && !me) {
+    main = (
+      <InfoAlert variant="error">
+        Could not load your 1Password account. Try again in a minute.
+      </InfoAlert>
+    );
+  } else if (me) {
+    main = (
+      <>
+        <AccountCard account={me.account} />
+        <Recovery me={me} />
+      </>
+    );
+  }
+
+  return (
+    <div className="px-5 md:px-8 py-6">
+      <Header />
+      <div className="flex flex-col gap-4">{main}</div>
+    </div>
+  );
+}
