@@ -169,13 +169,6 @@ function LastRequestNote({ me }: { me: OnePasswordMe }) {
           which cancels it. Start a new one if you still need it.
         </InfoAlert>
       );
-    case "Expired":
-      return (
-        <InfoAlert variant="info">
-          Your last recovery expired before it was finished. Start a new one if
-          you still need it.
-        </InfoAlert>
-      );
     case "Failed":
       return (
         <InfoAlert variant="warning">
@@ -195,7 +188,10 @@ function StartCard({ me }: { me: OnePasswordMe }) {
     mutation: begin,
     buildPayload: (account: OnePasswordMe) => ({ account }),
     invalidateKeys: [QUERY_KEY],
-    successMessage: "Recovery started. Check your inbox.",
+    successMessage: (data: OnePasswordMe) =>
+      data.lastRequest?.confirmed === false
+        ? "Recovery requested. Waiting for 1Password to confirm it."
+        : "Recovery started. Check your inbox.",
     errorMessage: "Could not start the recovery",
     onSuccess: (data) => {
       queryClient.setQueryData(QUERY_KEY, data);
@@ -271,7 +267,58 @@ function InboxCard({ me }: { me: OnePasswordMe }) {
         The portal finishes the recovery once you are done. This page updates by
         itself.
       </p>
+      {me.lastRequest?.linkMayHaveExpired && (
+        <p>
+          This recovery started more than a week ago. If the link in the email
+          no longer works, ask in <SupportLink /> for a new one.
+        </p>
+      )}
     </StepCard>
+  );
+}
+
+/** A Started request while 1Password still shows the account ACTIVE. */
+function PendingCard() {
+  return (
+    <StepCard title="Checking your recovery">
+      <p>
+        The portal is checking with 1Password whether your recovery has started.
+        This page updates by itself.
+      </p>
+    </StepCard>
+  );
+}
+
+/** A recovery in progress that the portal can't finish. */
+function OutsideRecoveryAlert({ me }: { me: OnePasswordMe }) {
+  const accepted = me.account?.state === "RECOVERY_ACCEPTED";
+  if (accepted && me.eligibility.reason === "protected") {
+    return (
+      <InfoAlert variant="info">
+        <p className="font-semibold mb-1">
+          An administrator has to finish this
+        </p>
+        <p>
+          Your account is now in a protected 1Password group, so the portal
+          can't finish the recovery. Ask in <SupportLink /> and Cloud
+          Engineering will finish it.
+        </p>
+      </InfoAlert>
+    );
+  }
+  return (
+    <InfoAlert variant="info">
+      <p className="font-semibold mb-1">An administrator has to finish this</p>
+      <p>
+        {accepted
+          ? "You have set your new password, but the portal can't finish this recovery. "
+          : "A recovery of your account is in progress, but the portal can't finish it. "}
+        Either a 1Password administrator started it, or the portal couldn't
+        confirm that it did.{" "}
+        {accepted ? "Ask in " : "Follow the email from 1Password, then ask in "}
+        <SupportLink /> so an administrator can finish it.
+      </p>
+    </InfoAlert>
   );
 }
 
@@ -281,7 +328,7 @@ function FinishingCard({ me }: { me: OnePasswordMe }) {
   const fire = useMutationToast(finish, {
     invalidateKeys: [QUERY_KEY],
     successMessage: "Recovery finished",
-    errorMessage: "Could not finish the recovery yet",
+    errorMessage: "Could not finish the recovery",
     onSuccess: (data) => {
       queryClient.setQueryData(QUERY_KEY, data);
       trackEvent("onepassword:recovery:finish");
@@ -353,14 +400,7 @@ function Recovery({ me }: { me: OnePasswordMe }) {
   const portalStarted = me.lastRequest?.status === "Started";
 
   if (state === "RECOVERY_STARTED") {
-    if (!portalStarted) {
-      return (
-        <InfoAlert variant="info">
-          A 1Password administrator started a recovery of your account. Follow
-          the email from 1Password; the administrator finishes it.
-        </InfoAlert>
-      );
-    }
+    if (!portalStarted) return <OutsideRecoveryAlert me={me} />;
     return (
       <>
         <InboxCard me={me} />
@@ -370,14 +410,7 @@ function Recovery({ me }: { me: OnePasswordMe }) {
   }
 
   if (state === "RECOVERY_ACCEPTED") {
-    if (!portalStarted) {
-      return (
-        <InfoAlert variant="info">
-          A 1Password administrator started this recovery, so they need to
-          finish it in 1Password. Ask in <SupportLink /> for help.
-        </InfoAlert>
-      );
-    }
+    if (!portalStarted) return <OutsideRecoveryAlert me={me} />;
     return (
       <>
         <FinishingCard me={me} />
@@ -385,6 +418,8 @@ function Recovery({ me }: { me: OnePasswordMe }) {
       </>
     );
   }
+
+  if (state === "ACTIVE" && portalStarted) return <PendingCard />;
 
   switch (me.eligibility.reason) {
     case "not-found":
@@ -400,7 +435,7 @@ function Recovery({ me }: { me: OnePasswordMe }) {
     case "unavailable":
       return (
         <InfoAlert variant="warning">
-          The 1Password service did not answer. Try again in a few minutes.
+          The 1Password service did not answer. This page tries again by itself.
         </InfoAlert>
       );
     case "protected":
@@ -449,7 +484,19 @@ export default function OnePasswordPage() {
   const { data: me, isFetched, isError } = useMyOnePasswordAccount(link.href);
 
   let main: React.ReactNode;
-  if (!isFetched && !me) {
+  if (link.meFailed) {
+    main = (
+      <InfoAlert variant="error">
+        <p className="mb-2">
+          Could not load your profile, so the page can't tell whether recovery
+          is available to you.
+        </p>
+        <Button variant="outline" size="sm" onClick={() => link.refetchMe()}>
+          Try again
+        </Button>
+      </InfoAlert>
+    );
+  } else if (!isFetched && !me) {
     main = (
       <>
         <Skeleton className="h-[118px] w-full" />

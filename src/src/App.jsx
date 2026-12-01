@@ -216,8 +216,12 @@ function Layout() {
   // /me links the page only with onepassword/recover-own and op-mgmt configured.
   const onePasswordLink = useOnePasswordLink();
   const isOnePasswordRoute = location.pathname === "/onepassword";
+  // A failed /me renders the page, which reports the failure, rather than 404.
   const showOnePasswordGuard =
-    isOnePasswordRoute && onePasswordLink.isFetched && !onePasswordLink.href;
+    isOnePasswordRoute &&
+    onePasswordLink.isFetched &&
+    !onePasswordLink.meFailed &&
+    !onePasswordLink.href;
   const showOnePasswordLoader =
     isOnePasswordRoute && !onePasswordLink.isFetched;
 

@@ -23,7 +23,6 @@ export type OnePasswordRequestStatus =
   | "Started"
   | "Completed"
   | "Closed"
-  | "Expired"
   | "Failed";
 
 interface OnePasswordLink {
@@ -44,6 +43,10 @@ export interface OnePasswordMe {
     requestedAt: string;
     status: OnePasswordRequestStatus;
     completedAt: string | null;
+    /** False while a Started request waits for 1Password to show its begin. */
+    confirmed: boolean;
+    /** Started and in RECOVERY_STARTED for longer than the link may last. */
+    linkMayHaveExpired: boolean;
   } | null;
   /** op-mgmt's completer is failing; completion may wait for Cloud Engineering. */
   completionDegraded: boolean;
@@ -51,7 +54,7 @@ export interface OnePasswordMe {
     self: OnePasswordLink;
     /** Present only when eligible. */
     beginRecovery?: OnePasswordLink;
-    /** Present only in RECOVERY_ACCEPTED with the latest request Started. */
+    /** Present only in RECOVERY_ACCEPTED, unprotected, with the latest request Started and confirmed. */
     completeRecovery?: OnePasswordLink;
   };
 }
@@ -59,11 +62,12 @@ export interface OnePasswordMe {
 /**
  * /me carries the link only with onepassword/recover-own and op-mgmt
  * configured. href is undefined until /me loads and when the link is absent.
+ * meFailed: /me could not be loaded, so whether the link exists is unknown.
  */
 export function useOnePasswordLink() {
-  const { data, isFetched } = useMe();
+  const { data, isFetched, refetch } = useMe();
   const href: string | undefined = data?._links?.onePassword?.href;
-  return { href, isFetched };
+  return { href, isFetched, meFailed: isFetched && !data, refetchMe: refetch };
 }
 
 const POLLED_STATES: OnePasswordState[] = [
@@ -71,7 +75,11 @@ const POLLED_STATES: OnePasswordState[] = [
   "RECOVERY_ACCEPTED",
 ];
 
-/** Polls while a recovery is in progress, so the page follows the job. */
+/**
+ * Polls while a recovery is in progress or a request is settling, so the page
+ * follows the job, and more slowly while op-mgmt is unavailable, so the page
+ * recovers by itself.
+ */
 export const useMyOnePasswordAccount = createSsuLinkQuery<
   string | undefined,
   OnePasswordMe
@@ -79,10 +87,16 @@ export const useMyOnePasswordAccount = createSsuLinkQuery<
   queryKey: () => ["onepassword", "me"],
   linkHref: (href) => href,
   staleTime: 10_000,
-  refetchInterval: (data) =>
-    data?.account && POLLED_STATES.includes(data.account.state)
-      ? 15_000
-      : false,
+  refetchInterval: (data) => {
+    if (!data) return false;
+    if (
+      (data.account && POLLED_STATES.includes(data.account.state)) ||
+      data.lastRequest?.status === "Started"
+    )
+      return 15_000;
+    if (data.eligibility.reason === "unavailable") return 30_000;
+    return false;
+  },
 });
 
 export const useBeginOnePasswordRecovery = createSsuMutation<{
