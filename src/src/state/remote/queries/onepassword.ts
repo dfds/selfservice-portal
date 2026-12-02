@@ -43,11 +43,12 @@ export interface OnePasswordMe {
     requestedAt: string;
     status: OnePasswordRequestStatus;
     completedAt: string | null;
-    /** False while a Started request waits for 1Password to show its begin. */
+    /** True when the Begin response verified that the portal started the recovery. */
     confirmed: boolean;
     /** Started and in RECOVERY_STARTED for longer than the link may last. */
     linkMayHaveExpired: boolean;
   } | null;
+  tracksCurrentRecovery: boolean;
   /** op-mgmt's completer is failing; completion may wait for Cloud Engineering. */
   completionDegraded: boolean;
   _links: {
@@ -88,13 +89,17 @@ export const useMyOnePasswordAccount = createSsuLinkQuery<
   linkHref: (href) => href,
   staleTime: 10_000,
   refetchInterval: (data) => {
-    if (!data) return false;
-    if (
-      (data.account && POLLED_STATES.includes(data.account.state)) ||
-      data.lastRequest?.status === "Started"
-    )
+    if (!data || data.eligibility.reason === "unavailable") return 30_000;
+    const request = data.lastRequest;
+    if (request?.status === "Started") {
+      if (Date.now() - Date.parse(request.requestedAt) >= 60 * 60_000) {
+        return request.linkMayHaveExpired ? 120_000 : 60_000;
+      }
       return 15_000;
-    if (data.eligibility.reason === "unavailable") return 30_000;
+    }
+    if (data.account && POLLED_STATES.includes(data.account.state)) {
+      return 60_000;
+    }
     return false;
   },
 });

@@ -153,8 +153,8 @@ function DegradedNote({ me }: { me: OnePasswordMe }) {
   if (!me.completionDegraded) return null;
   return (
     <InfoAlert variant="warning">
-      Completion may be delayed. Cloud Engineering has been notified and will
-      finish it by hand if needed.
+      Automatic completion may be delayed. Ask in <SupportLink /> if you need
+      help.
     </InfoAlert>
   );
 }
@@ -164,9 +164,8 @@ function LastRequestNote({ me }: { me: OnePasswordMe }) {
     case "Closed":
       return (
         <InfoAlert variant="info">
-          Your last recovery ended outside the portal. Either a 1Password
-          administrator finished it, or you signed in with your old password,
-          which cancels it. Start a new one if you still need it.
+          The portal stopped tracking your last recovery after your 1Password
+          account changed. Start a new one if you still need it.
         </InfoAlert>
       );
     case "Failed":
@@ -190,7 +189,7 @@ function StartCard({ me }: { me: OnePasswordMe }) {
     invalidateKeys: [QUERY_KEY],
     successMessage: (data: OnePasswordMe) =>
       data.lastRequest?.confirmed === false
-        ? "Recovery requested. Waiting for 1Password to confirm it."
+        ? "The portal could not confirm recovery started. Check your inbox."
         : "Recovery started. Check your inbox.",
     errorMessage: "Could not start the recovery",
     onSuccess: (data) => {
@@ -282,8 +281,8 @@ function PendingCard() {
   return (
     <StepCard title="Checking your recovery">
       <p>
-        The portal is checking with 1Password whether your recovery has started.
-        This page updates by itself.
+        The portal is checking your account status. If you received a recovery
+        email from 1Password, follow the instructions in it.
       </p>
     </StepCard>
   );
@@ -292,7 +291,7 @@ function PendingCard() {
 /** A recovery in progress that the portal can't finish. */
 function OutsideRecoveryAlert({ me }: { me: OnePasswordMe }) {
   const accepted = me.account?.state === "RECOVERY_ACCEPTED";
-  if (accepted && me.eligibility.reason === "protected") {
+  if (me.eligibility.reason === "protected") {
     return (
       <InfoAlert variant="info">
         <p className="font-semibold mb-1">
@@ -328,7 +327,7 @@ function FinishingCard({ me }: { me: OnePasswordMe }) {
   const fire = useMutationToast(finish, {
     invalidateKeys: [QUERY_KEY],
     successMessage: "Recovery finished",
-    errorMessage: "Could not finish the recovery",
+    errorMessage: "Could not confirm completion",
     onSuccess: (data) => {
       queryClient.setQueryData(QUERY_KEY, data);
       trackEvent("onepassword:recovery:finish");
@@ -360,8 +359,8 @@ function FinishingCard({ me }: { me: OnePasswordMe }) {
       }
     >
       <p>
-        You have set your new password. The portal is finishing the recovery,
-        which takes about a minute. Use the button if you don't want to wait.
+        You have set your new password. The portal will try to finish your
+        recovery automatically. You can also choose Finish recovery.
       </p>
     </StepCard>
   );
@@ -400,7 +399,7 @@ function Recovery({ me }: { me: OnePasswordMe }) {
   const portalStarted = me.lastRequest?.status === "Started";
 
   if (state === "RECOVERY_STARTED") {
-    if (!portalStarted) return <OutsideRecoveryAlert me={me} />;
+    if (!me.tracksCurrentRecovery) return <OutsideRecoveryAlert me={me} />;
     return (
       <>
         <InboxCard me={me} />
@@ -410,7 +409,7 @@ function Recovery({ me }: { me: OnePasswordMe }) {
   }
 
   if (state === "RECOVERY_ACCEPTED") {
-    if (!portalStarted) return <OutsideRecoveryAlert me={me} />;
+    if (!me._links.completeRecovery) return <OutsideRecoveryAlert me={me} />;
     return (
       <>
         <FinishingCard me={me} />
@@ -481,7 +480,13 @@ function Recovery({ me }: { me: OnePasswordMe }) {
 
 export default function OnePasswordPage() {
   const link = useOnePasswordLink();
-  const { data: me, isFetched, isError } = useMyOnePasswordAccount(link.href);
+  const {
+    data: me,
+    isFetched,
+    isError,
+    isFetching,
+    refetch,
+  } = useMyOnePasswordAccount(link.href);
 
   let main: React.ReactNode;
   if (link.meFailed) {
@@ -503,10 +508,18 @@ export default function OnePasswordPage() {
         <Skeleton className="h-[140px] w-full" />
       </>
     );
-  } else if (isError && !me) {
+  } else if (isError) {
     main = (
       <InfoAlert variant="error">
-        Could not load your 1Password account. Try again in a minute.
+        <p className="mb-2">Could not load your 1Password account.</p>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={isFetching}
+          onClick={() => refetch()}
+        >
+          Try again
+        </Button>
       </InfoAlert>
     );
   } else if (me) {
