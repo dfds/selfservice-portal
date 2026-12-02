@@ -10,7 +10,7 @@ export type OnePasswordState =
 
 /**
  * not-found also covers service principals and addresses outside the DFDS
- * domains. cap: op-mgmt's hourly cap refused the caller's last begin.
+ * domains. Older API versions return cap when the last begin hit the limit.
  */
 export type OnePasswordIneligibility =
   | "not-found"

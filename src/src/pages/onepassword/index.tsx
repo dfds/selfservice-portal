@@ -180,9 +180,32 @@ function LastRequestNote({ me }: { me: OnePasswordMe }) {
   }
 }
 
+function rateLimitResponse(error: unknown): Response | undefined {
+  if (
+    error instanceof Error &&
+    "data" in error &&
+    error.data instanceof Response &&
+    error.data.status === 429
+  ) {
+    return error.data;
+  }
+}
+
 function StartCard({ me }: { me: OnePasswordMe }) {
   const { trackEvent } = useRybbit();
+  const [rateLimit, setRateLimit] = React.useState<{
+    retryAt: number | null;
+  } | null>(null);
   const begin = useBeginOnePasswordRecovery();
+  React.useEffect(() => {
+    if (rateLimit?.retryAt == null) return;
+    const timer = window.setTimeout(
+      () => setRateLimit(null),
+      rateLimit.retryAt - Date.now(),
+    );
+    return () => window.clearTimeout(timer);
+  }, [rateLimit]);
+
   const confirm = useConfirmAction({
     mutation: begin,
     buildPayload: (account: OnePasswordMe) => ({ account }),
@@ -191,20 +214,43 @@ function StartCard({ me }: { me: OnePasswordMe }) {
       data.lastRequest?.confirmed === false
         ? "The portal could not confirm recovery started. Check your inbox."
         : "Recovery started. Check your inbox.",
-    errorMessage: "Could not start the recovery",
+    errorMessage: (error) =>
+      rateLimitResponse(error) ? null : "Could not start the recovery",
     onSuccess: (data) => {
+      setRateLimit(null);
       queryClient.setQueryData(QUERY_KEY, data);
       trackEvent("onepassword:recovery:begin");
     },
-    // The refreshed account explains a refusal: cap, protected or state.
-    onError: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+    onError: (error) => {
       confirm.setTarget(null);
+      const refusal = rateLimitResponse(error);
+      if (refusal) {
+        const seconds = Number(refusal.headers.get("Retry-After"));
+        setRateLimit({
+          retryAt:
+            Number.isSafeInteger(seconds) && seconds > 0
+              ? Date.now() + seconds * 1000
+              : null,
+        });
+        return;
+      }
+      setRateLimit(null);
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
   });
 
   return (
     <>
+      {rateLimit && (
+        <InfoAlert variant="warning" role="alert">
+          Too many recoveries have started recently.{" "}
+          {rateLimit.retryAt === null
+            ? "Try again later."
+            : `The next slot is expected at ${new Date(
+                rateLimit.retryAt,
+              ).toLocaleTimeString(undefined, { timeStyle: "medium" })}.`}
+        </InfoAlert>
+      )}
       <StepCard
         title="Recover your account"
         actions={
@@ -461,7 +507,7 @@ function Recovery({ me }: { me: OnePasswordMe }) {
     case "cap":
       return (
         <InfoAlert variant="warning">
-          Too many recoveries are in progress right now. Try again in an hour.
+          Too many recoveries have started recently. Try again later.
         </InfoAlert>
       );
   }
