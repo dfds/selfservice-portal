@@ -1,83 +1,81 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { ssuRequest } from "../query";
-import { createSsuParamQuery, createSsuMutation } from "../queryFactory";
-import PreAppContext from "@/preAppContext";
-import { useContext } from "react";
-
-// ── Queries ──────────────────────────────────────────────────────────────────
+import { createSsuParamQuery } from "../queryFactory";
+import { createContentMutation } from "./content";
+import { contentPayload, releaseNoteView } from "./contentModel";
+import type { ContentItem, ContentList } from "./contentModel";
 
 export interface useReleaseNotesProps {
   includeDrafts?: boolean;
 }
-
-// Manual - conditional URL segment building
+const useReleaseNotesQuery = createSsuParamQuery<
+  boolean,
+  ContentList,
+  ContentList & { items: ReturnType<typeof releaseNoteView>[] }
+>({
+  queryKey: (drafts) => [
+    "releasenotes",
+    "list",
+    drafts ? "drafts" : "published",
+  ],
+  urlSegments: (drafts) => [
+    drafts
+      ? "content?type=ReleaseNote"
+      : "content?type=ReleaseNote&status=Published",
+  ],
+  select: (data) => ({
+    ...data,
+    items: data.items
+      .map(releaseNoteView)
+      .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate)),
+  }),
+});
 export function useReleaseNotes({ includeDrafts }: useReleaseNotesProps = {}) {
-  const { isCloudEngineerEnabled } = useContext(PreAppContext);
-
-  // Drafts are a manage-page-only concern. Keep them in their own cache entry
-  // so the published-only consumers (release notes list, what's-new) never pull
-  // drafts into their payload - and so neither side clobbers the other's cache.
-  const wantsDrafts = includeDrafts === true;
-
-  const segments = ["release-notes"];
-  if (wantsDrafts) {
-    segments.push("?includeDrafts");
-  }
-
-  return useQuery({
-    queryKey: ["releasenotes", "list", wantsDrafts ? "drafts" : "published"],
-    queryFn: async () =>
-      ssuRequest({
-        method: "GET",
-        urlSegments: segments,
-        payload: null,
-        isCloudEngineerEnabled: isCloudEngineerEnabled,
-      }),
-  });
+  return useReleaseNotesQuery(includeDrafts === true);
 }
-
-export const useReleaseNote = createSsuParamQuery<string>({
+export const useReleaseNote = createSsuParamQuery<
+  string,
+  ContentItem,
+  ReturnType<typeof releaseNoteView>
+>({
   queryKey: (id) => ["releasenotes", "details", id],
-  urlSegments: (id) => ["release-notes", id],
+  urlSegments: (id) => ["content", id],
+  select: releaseNoteView,
 });
-
-// ── Mutations ────────────────────────────────────────────────────────────────
-
-export const useCreateReleaseNote = createSsuMutation<{ payload: any }>({
+export const useCreateReleaseNote = createContentMutation<{ payload: any }>({
   method: "POST",
-  urlSegments: () => ["release-notes"],
+  payload: (data) => contentPayload("ReleaseNote", data.payload, true),
 });
-
-// Manual - hook argument (id) not supported by createSsuMutation
-export function useUpdateReleaseNote(id: string) {
-  const { isCloudEngineerEnabled } = useContext(PreAppContext);
-  return useMutation({
-    mutationFn: async (data: any) =>
-      ssuRequest({
-        method: "PUT",
-        urlSegments: ["release-notes", id],
-        payload: data.payload,
-        isCloudEngineerEnabled: isCloudEngineerEnabled,
-      }),
-  });
-}
-
-export const useToggleNoteActivity = createSsuMutation<{ href: string }>({
-  method: "POST",
-  urlSegments: (input) => [input.href],
-  payload: () => null,
-});
-
-export const useToggleReleaseNoteActive = createSsuMutation<{
+const useUpdateReleaseNoteMutation = createContentMutation<{
   id: string;
+  payload: any;
 }>({
-  method: "POST",
-  urlSegments: (input) => ["release-notes", input.id, "toggle-active"],
-  payload: () => null,
+  method: "PATCH",
+  id: (data) => data.id,
+  payload: (data) => contentPayload("ReleaseNote", data.payload),
 });
-
-export const useDeleteReleaseNote = createSsuMutation<{ id: string }>({
+export function useUpdateReleaseNote(id: string) {
+  const mutation = useUpdateReleaseNoteMutation();
+  return {
+    ...mutation,
+    mutate: (
+      data: { payload: any },
+      options?: Parameters<typeof mutation.mutate>[1],
+    ) => mutation.mutate({ ...data, id }, options),
+    mutateAsync: (
+      data: { payload: any },
+      options?: Parameters<typeof mutation.mutateAsync>[1],
+    ) => mutation.mutateAsync({ ...data, id }, options),
+  };
+}
+export const useToggleReleaseNoteActive = createContentMutation<{
+  id: string;
+  isActive: boolean;
+}>({
+  method: "PATCH",
+  id: (data) => data.id,
+  payload: (data) => ({ status: data.isActive ? "Published" : "Draft" }),
+});
+export const useToggleNoteActivity = useToggleReleaseNoteActive;
+export const useDeleteReleaseNote = createContentMutation<{ id: string }>({
   method: "DELETE",
-  urlSegments: (data) => ["release-notes", data.id],
-  payload: () => null,
+  id: (data) => data.id,
 });

@@ -24,7 +24,6 @@ import {
   Link as LinkIcon,
 } from "lucide-react";
 
-const EVENT_TYPES = ["Demo", "Workshop", "Informational", "Other"];
 const ATTACHMENT_TYPES = ["Document", "Recording", "Image", "Other"];
 
 export default function EventEditModal({ isOpen, onClose, event }) {
@@ -40,7 +39,6 @@ export default function EventEditModal({ isOpen, onClose, event }) {
       description: ev.description || "",
       eventDate: date || fallbackDate,
       eventTime: time || "09:00",
-      type: ev.type || "Demo",
       attachments: ev.attachments || [],
     };
   };
@@ -119,7 +117,6 @@ export default function EventEditModal({ isOpen, onClose, event }) {
         formData.eventDate,
         formData.eventTime,
       ),
-      type: formData.type,
       attachments: formData.attachments.filter((a) => a.url.trim() !== ""),
     };
 
@@ -159,23 +156,6 @@ export default function EventEditModal({ isOpen, onClose, event }) {
             {descriptionError && (
               <p className="text-xs text-red-500">{descriptionError}</p>
             )}
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="event-type">Event Type</Label>
-            <select
-              id="event-type"
-              value={formData.type}
-              onChange={(e) =>
-                setFormData({ ...formData, type: e.target.value })
-              }
-              className="border rounded px-3 py-2 text-sm bg-white dark:bg-gray-800"
-            >
-              {EVENT_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex flex-col gap-1 flex-1">
