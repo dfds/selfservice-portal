@@ -10,7 +10,7 @@ import {
 import type { ReactNode } from "react";
 import { queryClient } from "@/state/remote/client";
 import {
-  useMe,
+  useMyUserSettings,
   useUpdateUserSettingsInformation,
 } from "@/state/remote/queries/me";
 import { useToast } from "@/context/ToastContext";
@@ -78,7 +78,7 @@ function uniq(list: string[]): string[] {
 }
 
 export function WhatsNewProvider({ children }: { children: ReactNode }) {
-  const { data: me } = useMe();
+  const { data: settings } = useMyUserSettings();
   const { user } = useContext(AppContext) as any;
   const { mutate: updateUserSettings } = useUpdateUserSettingsInformation();
   const toast = useToast();
@@ -101,9 +101,8 @@ export function WhatsNewProvider({ children }: { children: ReactNode }) {
     string[]
   >([]);
 
-  // Hydrate from server when /me resolves; server is authoritative.
+  // Hydrate from canonical server settings; server is authoritative.
   useEffect(() => {
-    const settings = (me as any)?.personalInformation?.userSettings;
     if (!settings) return;
     const next: TourState = {
       seenIds: settings.seenWhatsNewIds ?? [],
@@ -113,13 +112,14 @@ export function WhatsNewProvider({ children }: { children: ReactNode }) {
     };
     setState(next);
     writeLocalState(next);
-  }, [me]);
+  }, [settings]);
 
   const persist = useCallback(
     (next: TourState) => {
       setState(next);
       writeLocalState(next);
-      const settings = (me as any)?.personalInformation?.userSettings;
+      // Do not overwrite server preferences before the settings read completes.
+      if (!settings) return;
       // Merge with whatever else is on UserSettings - POST overwrites the blob.
       const payload = {
         ...(settings ?? {}),
@@ -137,7 +137,7 @@ export function WhatsNewProvider({ children }: { children: ReactNode }) {
         },
       });
     },
-    [me, updateUserSettings, toast],
+    [settings, updateUserSettings, toast],
   );
 
   const unseenTours = useMemo(
