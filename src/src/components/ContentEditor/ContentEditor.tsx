@@ -3,7 +3,11 @@ import { EditorContent, EditorContext, useEditor } from "@tiptap/react";
 
 // --- Tiptap Core Extensions ---
 import { StarterKit } from "@tiptap/starter-kit";
-import { Image } from "@tiptap/extension-image";
+import { ContentImage, ContentImageUpload } from "./ContentImages";
+import {
+  PrivateAssetOwnerType,
+  useOwnerAssets,
+} from "@/state/remote/queries/privateAssets";
 import { TaskItem } from "@tiptap/extension-task-item";
 import { TaskList } from "@tiptap/extension-task-list";
 import { TextAlign } from "@tiptap/extension-text-align";
@@ -73,14 +77,20 @@ import "@/pages/release-notes/editor/tiptap/components/tiptap-templates/simple/s
 // --- DFDS components ---
 import { SimpleTag } from "@/pages/release-notes/editor/tiptap/components/simple-tag";
 
-import { parseContent, serializeContent } from "./content";
+import {
+  parseContent,
+  serializeContent,
+  resolveContentImages,
+} from "./content";
 import "./style.scss";
 
 const MainToolbarContent = ({
   onHighlighterClick,
   onLinkClick,
   isMobile,
+  imageUpload,
 }: {
+  imageUpload: React.ReactNode;
   onHighlighterClick: () => void;
   onLinkClick: () => void;
   isMobile: boolean;
@@ -138,6 +148,7 @@ const MainToolbarContent = ({
       <ToolbarSeparator />
 
       <ToolbarGroup>
+        {imageUpload}
         <SimpleTagDropdownMenu />
       </ToolbarGroup>
 
@@ -187,6 +198,9 @@ export interface ContentEditorProps {
   readOnly?: boolean;
   label?: string;
   id?: string;
+  ownerId?: string;
+  ownerType?: PrivateAssetOwnerType;
+  onBusyChange?: (busy: boolean) => void;
 }
 
 export function ContentEditor({
@@ -195,6 +209,9 @@ export function ContentEditor({
   readOnly = false,
   label = "Content",
   id,
+  ownerId,
+  ownerType,
+  onBusyChange,
 }: ContentEditorProps) {
   const isMobile = useMobile();
   const [mobileView, setMobileView] = React.useState<
@@ -202,13 +219,31 @@ export function ContentEditor({
   >("main");
   const toolbarRef = React.useRef<HTMLDivElement>(null);
 
-  const editorContent = parseContent(value);
+  const { data: assets } = useOwnerAssets(
+    ownerId,
+    ownerType ?? PrivateAssetOwnerType.News,
+  );
+  const urls = React.useMemo(
+    () =>
+      new Map(
+        (assets ?? []).flatMap((asset) =>
+          asset.url ? [[asset.assetId, asset.url] as [string, string]] : [],
+        ),
+      ),
+    [assets],
+  );
+  const editorContent = resolveContentImages(value, urls);
   const editable = !readOnly;
 
   const editor = useEditor({
     immediatelyRender: false,
     editable: editable,
     editorProps: {
+      handleDrop: (_view, event) => {
+        if (!event.dataTransfer?.files.length) return false;
+        event.preventDefault();
+        return true;
+      },
       attributes: {
         autocomplete: "off",
         autocorrect: "off",
@@ -226,7 +261,7 @@ export function ContentEditor({
       TaskList,
       TaskItem.configure({ nested: true }),
       Highlight.configure({ multicolor: true }),
-      Image,
+      ContentImage,
       Typography,
       Superscript,
       Subscript,
@@ -256,9 +291,22 @@ export function ContentEditor({
       editor &&
       serializeContent(editor.getJSON()) !== JSON.stringify(parseContent(value))
     ) {
-      editor.commands.setContent(parseContent(value), false);
+      editor.commands.setContent(resolveContentImages(value, urls), false);
     }
   }, [editor, value]);
+
+  React.useEffect(() => {
+    if (!editor) return;
+    const transaction = editor.state.tr;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name !== "image" || !node.attrs.assetId) return;
+      const src = urls.get(node.attrs.assetId) ?? "";
+      if (node.attrs.src !== src)
+        transaction.setNodeMarkup(pos, undefined, { ...node.attrs, src });
+    });
+    if (transaction.docChanged)
+      editor.view.dispatch(transaction.setMeta("addToHistory", false));
+  }, [editor, urls]);
 
   React.useEffect(() => {
     editor?.setEditable(!readOnly);
@@ -278,6 +326,13 @@ export function ContentEditor({
                 onHighlighterClick={() => setMobileView("highlighter")}
                 onLinkClick={() => setMobileView("link")}
                 isMobile={isMobile}
+                imageUpload={
+                  <ContentImageUpload
+                    ownerId={ownerId}
+                    ownerType={ownerType}
+                    onBusyChange={onBusyChange}
+                  />
+                }
               />
             ) : (
               <MobileToolbarContent

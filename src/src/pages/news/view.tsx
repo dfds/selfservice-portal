@@ -1,3 +1,4 @@
+import { PrivateAssetOwnerType } from "@/state/remote/queries/privateAssets";
 import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
 import React from "react";
 import Page from "@/components/Page";
@@ -57,8 +58,8 @@ export function NewsView() {
           <div className="text-[0.875rem] text-secondary leading-relaxed whitespace-pre-wrap">
             <ContentEditor
               value={data.body}
-
-
+              ownerId={data.id}
+              ownerType={PrivateAssetOwnerType.News}
               readOnly
             />
           </div>

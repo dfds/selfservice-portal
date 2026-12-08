@@ -7,6 +7,9 @@ import PreAppContext from "@/preAppContext";
 
 export enum PrivateAssetOwnerType {
   EmailCampaign = "EmailCampaign",
+  News = "News",
+  Event = "Event",
+  ReleaseNote = "ReleaseNote",
 }
 
 export interface PrivateAsset {
@@ -29,6 +32,7 @@ export interface UploadPrivateAssetInput {
   ownerId: string;
   ownerType: PrivateAssetOwnerType;
   isInline: boolean;
+  signal?: AbortSignal;
 }
 
 // Sends the file and all metadata in a single multipart POST.
@@ -53,6 +57,7 @@ export async function uploadPrivateAsset(
     accessToken,
     formData,
     isCloudEngineerEnabled,
+    input.signal,
   );
 
   if (!response.ok) {
@@ -81,6 +86,8 @@ export function useOwnerAssets(
   return useQuery<PrivateAsset[]>({
     queryKey: ["privateAssets", ownerType, ownerId],
     enabled: !!ownerId,
+    staleTime: 5 * 60 * 1000,
+    refetchInterval: 5 * 60 * 1000,
     queryFn: async () =>
       ssuRequest({
         method: "GET",
