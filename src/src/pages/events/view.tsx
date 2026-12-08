@@ -1,4 +1,5 @@
 import { contentText } from "@/components/ContentEditor/content";
+import { PrivateAssetOwnerType } from "@/state/remote/queries/privateAssets";
 import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
 import React from "react";
 import Page from "@/components/Page";
@@ -57,8 +58,8 @@ export function EventView() {
             <div className="text-[0.875rem] text-secondary leading-relaxed whitespace-pre-wrap mb-6">
               <ContentEditor
                 value={event.description}
-
-
+                ownerId={event.id}
+                ownerType={PrivateAssetOwnerType.Event}
                 readOnly
               />
             </div>

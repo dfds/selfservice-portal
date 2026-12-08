@@ -1,6 +1,7 @@
 import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
 import {
   hasContent,
+  contentAssetIds,
 } from "@/components/ContentEditor/content";
 import React, { useState, useContext, useEffect } from "react";
 import { Input } from "@/components/ui/input";
@@ -48,7 +49,7 @@ export default function EventEditModal({ isOpen, onClose, event }) {
   };
 
   const [formData, setFormData] = useState(() => seedFromEvent(event));
-
+  const [imageUploading, setImageUploading] = useState(false);
   const [descriptionError, setDescriptionError] = useState("");
   const [timeError, setTimeError] = useState("");
 
@@ -102,7 +103,7 @@ export default function EventEditModal({ isOpen, onClose, event }) {
   };
 
   const handleSave = async () => {
-
+    if (imageUploading) return;
     let valid = true;
     if (!hasContent(formData.description)) {
       setDescriptionError("Description is required.");
@@ -117,7 +118,7 @@ export default function EventEditModal({ isOpen, onClose, event }) {
 
     const payload = {
       id: event.id,
-
+      assetIds: contentAssetIds(formData.description),
       title: formData.title,
       description: formData.description,
       eventDate: combineLocalDateTimeToUtc(
@@ -154,9 +155,9 @@ export default function EventEditModal({ isOpen, onClose, event }) {
             <Label htmlFor="eventDescription">Description</Label>
             <ContentEditor
               id="eventDescription"
-
-
-
+              ownerId={event.id}
+              ownerType="Event"
+              onBusyChange={setImageUploading}
               value={formData.description}
               onChange={changeDescription}
               label="Event description"
@@ -266,7 +267,7 @@ export default function EventEditModal({ isOpen, onClose, event }) {
           </div>
         </div>
         <DialogFooter className="mt-6">
-          <Button disabled={false} onClick={handleSave}>
+          <Button disabled={imageUploading} onClick={handleSave}>
             Save Changes
           </Button>
         </DialogFooter>

@@ -55,6 +55,7 @@ export function contentPayload(type: ContentType, input: any, create = false) {
     "frontpageSummary",
     "isHighlighted",
     "status",
+    "assetIds",
   ]) {
     if (input[field] !== undefined) payload[field] = input[field];
   }

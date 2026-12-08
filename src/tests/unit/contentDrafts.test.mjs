@@ -14,3 +14,12 @@ test("News and Events can be created as drafts or published explicitly", () => {
     );
   }
 });
+test("asset claims include an empty list so removing all images is persisted", () => {
+  for (const type of ["News", "Event", "ReleaseNote"]) {
+    assert.deepEqual(contentPayload(type, { assetIds: ["image"] }).assetIds, [
+      "image",
+    ]);
+    assert.deepEqual(contentPayload(type, { assetIds: [] }).assetIds, []);
+    assert.equal("assetIds" in contentPayload(type, {}), false);
+  }
+});

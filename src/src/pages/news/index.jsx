@@ -2,6 +2,7 @@ import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
 import {
   contentText,
   hasContent,
+  contentAssetIds,
 } from "@/components/ContentEditor/content";
 import LinkifiedText from "@/components/Text/LinkifiedText";
 import React, { useEffect, useState } from "react";
@@ -153,7 +154,7 @@ function CreateNewsModal({ onClose }) {
 // ── Edit modal ────────────────────────────────────────────────────────────────
 
 function EditNewsModal({ item, onClose }) {
-
+  const [imageUploading, setImageUploading] = useState(false);
   const initialDueDate = item.dueDate ? item.dueDate.slice(0, 10) : "";
   const [title, setTitle] = useState(item.title ?? "");
   const [body, setBody] = useState(item.body ?? "");
@@ -189,11 +190,11 @@ function EditNewsModal({ item, onClose }) {
     e.preventDefault();
     if (!title.trim() || !hasContent(body)) return;
     const trimmedFrontpageSummary = frontpageSummary.trim();
-
+    if (imageUploading) return;
     submit({
       id: item.id,
       payload: {
-
+        assetIds: contentAssetIds(body),
         title: title.trim(),
         body: body.trim(),
         frontpageSummary: trimmedFrontpageSummary || null,
@@ -231,9 +232,9 @@ function EditNewsModal({ item, onClose }) {
               Content <span className="text-red-500">*</span>
             </label>
             <ContentEditor
-
-
-
+              ownerId={item.id}
+              ownerType="News"
+              onBusyChange={setImageUploading}
               value={body}
               onChange={setBody}
               label="News content"
@@ -276,7 +277,7 @@ function EditNewsModal({ item, onClose }) {
             </Button>
             <Button
               type="submit"
-              disabled={!isValid || updateNews.isPending}
+              disabled={!isValid || updateNews.isPending || imageUploading}
             >
               {updateNews.isPending ? "Saving…" : "Save changes"}
             </Button>

@@ -1,7 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
+import { PrivateAssetOwnerType } from "@/state/remote/queries/privateAssets";
 import {
   parseContent,
+  contentAssetIds,
 } from "@/components/ContentEditor/content";
 import React, { useState } from "react";
 import { Input } from "./input";
@@ -59,7 +61,7 @@ function WarningDialog({ onCloseRequested, onAccept }) {
 
 export function Editor({ defaultContent, mode, doc }: EditorProps) {
   const navigate = useNavigate();
-
+  const [imageUploading, setImageUploading] = useState(false);
   const [showDiscardWarning, setShowDiscardWarning] = useState(false);
   const [editorContent, setEditorContent] = useState(() =>
     JSON.stringify(parseContent(defaultContent)),
@@ -100,11 +102,11 @@ export function Editor({ defaultContent, mode, doc }: EditorProps) {
   };
 
   const handleOnSave = () => {
-
+    if (imageUploading) return;
     updateReleaseNote.mutate(
       {
         payload: {
-
+          assetIds: contentAssetIds(editorContent),
           title: title,
           content: editorContent,
           releaseDate: new Date(releaseDate).toJSON(),
@@ -151,7 +153,7 @@ export function Editor({ defaultContent, mode, doc }: EditorProps) {
             <TrackedButton
               trackName="ReleaseNotes-Save"
               disabled={
-
+                imageUploading ||
                 createReleaseNote.isPending ||
                 updateReleaseNote.isPending
               }
@@ -201,9 +203,9 @@ export function Editor({ defaultContent, mode, doc }: EditorProps) {
         )}
 
         <ContentEditor
-
-
-
+          ownerId={doc?.id}
+          ownerType={PrivateAssetOwnerType.ReleaseNote}
+          onBusyChange={setImageUploading}
           value={editorContent}
           onChange={setEditorContent}
           readOnly={mode === EditorMode.View}
