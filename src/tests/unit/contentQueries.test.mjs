@@ -68,9 +68,27 @@ test("every content list and detail hook targets Content, signup API stays separ
   ]);
 });
 test("content list projections retain collection and per-item permission links", () => {
-  const item = { id: "one", type: "News", status: "Published", date: "2026-06-15", attachments: [], _links: { self: { href: "https://api/content/one", allow: ["GET", "DELETE"] } } };
-  const response = { items: [item], _links: { self: { href: "https://api/content?type=News", allow: ["GET", "POST"] } } };
-  for (const query of [news.useNews(), events.useEvents(), notes.useReleaseNotes({ includeDrafts: true })]) {
+  const item = {
+    id: "one",
+    type: "News",
+    status: "Published",
+    date: "2026-06-15",
+    attachments: [],
+    _links: {
+      self: { href: "https://api/content/one", allow: ["GET", "DELETE"] },
+    },
+  };
+  const response = {
+    items: [item],
+    _links: {
+      self: { href: "https://api/content?type=News", allow: ["GET", "POST"] },
+    },
+  };
+  for (const query of [
+    news.useNews(),
+    events.useEvents(),
+    notes.useReleaseNotes({ includeDrafts: true }),
+  ]) {
     const selected = query.select(response);
     assert.deepEqual(selected._links, response._links);
     assert.deepEqual(selected.items[0]._links, item._links);
