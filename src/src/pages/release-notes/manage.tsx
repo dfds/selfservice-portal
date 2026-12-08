@@ -29,9 +29,13 @@ export function ReleaseNotesManage() {
   const toggleReleaseNoteActive = useToggleReleaseNoteActive();
   const deleteReleaseNote = useDeleteReleaseNote();
   const canCreate = allowsContentAction(data, "POST");
-  const canManage = canCreate || (data?.items ?? []).some((item) =>
-    allowsContentAction(item, "PATCH") || allowsContentAction(item, "DELETE"),
-  );
+  const canManage =
+    canCreate ||
+    (data?.items ?? []).some(
+      (item) =>
+        allowsContentAction(item, "PATCH") ||
+        allowsContentAction(item, "DELETE"),
+    );
 
   const [notes, setNotes] = useState(data?.items || []);
   const [deleteTarget, setDeleteTarget] = useState<any>(null);
@@ -97,21 +101,23 @@ export function ReleaseNotesManage() {
 
       {canManage ? (
         <Page title="Release Notes archive">
-          {canCreate && <div className="flex items-center justify-end mb-4">
-            <TrackedButton
-              onClick={() => navigate("/release-notes/create")}
-              variation="action"
-              trackName="ReleaseNote-CreateButtonClicked"
-              rybbitEvent={{ name: "release-note:create:opened" }}
-              trackingEvent={{
-                category: "ReleaseNotes",
-                action: "CreateNew",
-                label: "Create Release Note",
-              }}
-            >
-              Create Release Note
-            </TrackedButton>
-          </div>}
+          {canCreate && (
+            <div className="flex items-center justify-end mb-4">
+              <TrackedButton
+                onClick={() => navigate("/release-notes/create")}
+                variation="action"
+                trackName="ReleaseNote-CreateButtonClicked"
+                rybbitEvent={{ name: "release-note:create:opened" }}
+                trackingEvent={{
+                  category: "ReleaseNotes",
+                  action: "CreateNew",
+                  label: "Create Release Note",
+                }}
+              >
+                Create Release Note
+              </TrackedButton>
+            </div>
+          )}
 
           <div className="bg-surface border border-card rounded-[8px] overflow-hidden animate-fade-up">
             {notes.length === 0 ? (
@@ -160,7 +166,10 @@ export function ReleaseNotesManage() {
                         trackName="ReleaseNote-ToggleActiveButtonClicked"
                         onClick={() => {
                           togglingIdRef.current = elem.id;
-                          fireToggleActive({ id: elem.id, isActive: !elem.isActive });
+                          fireToggleActive({
+                            id: elem.id,
+                            isActive: !elem.isActive,
+                          });
                         }}
                         variation={elem.isActive ? "outline" : "action"}
                         size="small"
@@ -173,23 +182,27 @@ export function ReleaseNotesManage() {
                         {elem.isActive ? "Unpublish" : "Publish"}
                       </TrackedButton>
                     )}
-                    {allowsContentAction(elem, "PATCH") && <TrackedButton
-                      trackName="ReleaseNote-EditButtonClicked"
-                      rybbitEvent={{
-                        name: "release-note:edit:opened",
-                        properties: { note_id: elem.id },
-                      }}
-                      onClick={() => navigate(`/release-notes/edit/${elem.id}`)}
-                      variation="outline"
-                      size="small"
-                      trackingEvent={{
-                        category: "ReleaseNotes",
-                        action: "View",
-                        label: `Edit Release Note: ${elem.id}`,
-                      }}
-                    >
-                      Edit
-                    </TrackedButton>}
+                    {allowsContentAction(elem, "PATCH") && (
+                      <TrackedButton
+                        trackName="ReleaseNote-EditButtonClicked"
+                        rybbitEvent={{
+                          name: "release-note:edit:opened",
+                          properties: { note_id: elem.id },
+                        }}
+                        onClick={() =>
+                          navigate(`/release-notes/edit/${elem.id}`)
+                        }
+                        variation="outline"
+                        size="small"
+                        trackingEvent={{
+                          category: "ReleaseNotes",
+                          action: "View",
+                          label: `Edit Release Note: ${elem.id}`,
+                        }}
+                      >
+                        Edit
+                      </TrackedButton>
+                    )}
                     {allowsContentAction(elem, "DELETE") && (
                       <TrackedButton
                         trackName="ReleaseNote-DeleteButtonClicked"

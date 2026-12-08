@@ -378,54 +378,64 @@ function NewsRow({ item, onDeleted, onEdit }) {
         </div>
       </div>
 
-      {(allowsContentAction(item, "PATCH") || allowsContentAction(item, "DELETE")) && (
+      {(allowsContentAction(item, "PATCH") ||
+        allowsContentAction(item, "DELETE")) && (
         <div className="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-          {allowsContentAction(item, "PATCH") && <button
-            aria-label={
-              item.isHighlighted
-                ? `Remove highlight from "${item.title}"`
-                : `Highlight "${item.title}"`
-            }
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              toggleHighlight({ id: item.id, isHighlighted: !item.isHighlighted });
-            }}
-            disabled={highlightNews.isPending}
-            className={`p-1.5 rounded-[5px] transition-colors disabled:opacity-40 ${
-              item.isHighlighted
-                ? "text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/20"
-                : "text-muted hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/20"
-            }`}
-          >
-            <Star
-              size={14}
-              fill={item.isHighlighted ? "currentColor" : "none"}
-            />
-          </button>}
-          {allowsContentAction(item, "PATCH") && <button
-            aria-label={`Edit "${item.title}"`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onEdit(item);
-            }}
-            className="p-1.5 rounded-[5px] text-muted hover:text-action hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors"
-          >
-            <Pencil size={14} />
-          </button>}
-          {allowsContentAction(item, "DELETE") && <button
-            aria-label={`Delete "${item.title}"`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              remove({ id: item.id });
-            }}
-            disabled={deleteNews.isPending}
-            className="p-1.5 rounded-[5px] text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors disabled:opacity-40"
-          >
-            <Trash2 size={14} />
-          </button>}
+          {allowsContentAction(item, "PATCH") && (
+            <button
+              aria-label={
+                item.isHighlighted
+                  ? `Remove highlight from "${item.title}"`
+                  : `Highlight "${item.title}"`
+              }
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleHighlight({
+                  id: item.id,
+                  isHighlighted: !item.isHighlighted,
+                });
+              }}
+              disabled={highlightNews.isPending}
+              className={`p-1.5 rounded-[5px] transition-colors disabled:opacity-40 ${
+                item.isHighlighted
+                  ? "text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/20"
+                  : "text-muted hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/20"
+              }`}
+            >
+              <Star
+                size={14}
+                fill={item.isHighlighted ? "currentColor" : "none"}
+              />
+            </button>
+          )}
+          {allowsContentAction(item, "PATCH") && (
+            <button
+              aria-label={`Edit "${item.title}"`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onEdit(item);
+              }}
+              className="p-1.5 rounded-[5px] text-muted hover:text-action hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
+          {allowsContentAction(item, "DELETE") && (
+            <button
+              aria-label={`Delete "${item.title}"`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                remove({ id: item.id });
+              }}
+              disabled={deleteNews.isPending}
+              className="p-1.5 rounded-[5px] text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors disabled:opacity-40"
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -481,13 +491,18 @@ export default function NewsPage() {
   }, [canCreate]);
 
   const items = data?.items ?? [];
-  const visibleItems = items.filter((item) =>
-    item.isRelevant || allowsContentAction(item, "PATCH") || allowsContentAction(item, "DELETE"),
+  const visibleItems = items.filter(
+    (item) =>
+      item.isRelevant ||
+      allowsContentAction(item, "PATCH") ||
+      allowsContentAction(item, "DELETE"),
   );
 
   return (
     <Page title="News">
-      {showCreate && canCreate && <CreateNewsModal onClose={() => setShowCreate(false)} />}
+      {showCreate && canCreate && (
+        <CreateNewsModal onClose={() => setShowCreate(false)} />
+      )}
       {allowsContentAction(editTarget, "PATCH") && (
         <EditNewsModal item={editTarget} onClose={() => setEditTarget(null)} />
       )}

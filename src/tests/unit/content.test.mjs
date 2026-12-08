@@ -23,19 +23,36 @@ const item = (overrides = {}) => ({
 });
 
 test("content action permissions come only from the self link and remain independent", () => {
-  for (const allow of [["GET"], ["GET", "POST"], ["GET", "PATCH"], ["GET", "DELETE"]]) {
-    const resource = { _links: { self: { href: "https://api/content/id", allow } } };
+  for (const allow of [
+    ["GET"],
+    ["GET", "POST"],
+    ["GET", "PATCH"],
+    ["GET", "DELETE"],
+  ]) {
+    const resource = {
+      _links: { self: { href: "https://api/content/id", allow } },
+    };
     for (const method of ["POST", "PATCH", "DELETE"]) {
-      assert.equal(allowsContentAction(resource, method), allow.includes(method));
+      assert.equal(
+        allowsContentAction(resource, method),
+        allow.includes(method),
+      );
     }
   }
   assert.equal(allowsContentAction(undefined, "POST"), false);
   assert.equal(allowsContentAction({}, "PATCH"), false);
-  assert.equal(allowsContentAction({ _links: { self: { allow: ["DELETE"] } } }, "DELETE"), false);
+  assert.equal(
+    allowsContentAction({ _links: { self: { allow: ["DELETE"] } } }, "DELETE"),
+    false,
+  );
 });
 
 test("view models preserve API permission links", () => {
-  const resource = item({ _links: { self: { href: "https://api/content/one", allow: ["GET", "DELETE"] } } });
+  const resource = item({
+    _links: {
+      self: { href: "https://api/content/one", allow: ["GET", "DELETE"] },
+    },
+  });
   for (const view of [newsView, eventView, releaseNoteView]) {
     assert.deepEqual(view(resource)._links, resource._links);
   }

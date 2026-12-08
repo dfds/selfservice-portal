@@ -85,7 +85,8 @@ export default function FrontPage() {
   const { data: highlightedItem } = useHighlightedContent();
   const highlighted = highlightedItem ? [highlightedItem] : [];
 
-  const getHighlightedBody = (item) => item.frontpageSummary || item.content || "";
+  const getHighlightedBody = (item) =>
+    item.frontpageSummary || item.content || "";
 
   return (
     <div className="p-4 sm:p-8">
