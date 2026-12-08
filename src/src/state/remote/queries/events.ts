@@ -1,48 +1,49 @@
-import {
-  createSsuQuery,
-  createSsuMutation,
-  createSsuParamQuery,
-} from "../queryFactory";
+import { createSsuQuery, createSsuParamQuery } from "../queryFactory";
+import { createContentMutation } from "./content";
+import { contentPayload, eventView, frontpageEvents } from "./contentModel";
+import type { ContentItem, ContentList } from "./contentModel";
 
 export const useEventSignups = createSsuQuery({
   queryKey: ["eventsignups"],
-  urlSegments: ["demos/signups"],
+  urlSegments: ["events/signups"],
   select: (data: any) => data.items || [],
 });
-
-export const useEvents = createSsuQuery({
+export const useEvents = createSsuQuery<
+  ContentList,
+  ContentList & { items: ReturnType<typeof eventView>[] }
+>({
   queryKey: ["events"],
-  urlSegments: ["events"],
-  select: (data: any) => data.events || [],
+  urlSegments: ["content?type=Event"],
+  select: (data) => ({ ...data, items: data.items.map(eventView) }),
 });
-
-export const useEvent = createSsuParamQuery<string>({
+export const useEvent = createSsuParamQuery<
+  string,
+  ContentItem,
+  ReturnType<typeof eventView>
+>({
   queryKey: (id) => ["events", "details", id],
-  urlSegments: (id) => ["events", id],
+  urlSegments: (id) => ["content", id],
+  select: eventView,
 });
-
-export const useFrontpageEvents = createSsuQuery({
+export const useFrontpageEvents = createSsuQuery<
+  ContentList,
+  ReturnType<typeof frontpageEvents>
+>({
   queryKey: ["frontpage-events"],
-  urlSegments: ["events", "upcoming"],
-  select: (data: any) => data || { upcomingEvents: [], latestHeldEvent: null },
+  urlSegments: ["content?type=Event&status=Published"],
+  select: (data) => frontpageEvents(data.items),
 });
-
 export const useUpcomingEvents = useFrontpageEvents;
-
-export const useRegisterEvent = createSsuMutation<any>({
+export const useRegisterEvent = createContentMutation<any>({
   method: "POST",
-  urlSegments: () => ["events"],
-  payload: (data) => data,
+  payload: (data) => contentPayload("Event", data, true),
 });
-
-export const useDeleteEvent = createSsuMutation<any>({
+export const useDeleteEvent = createContentMutation<{ eventId: string }>({
   method: "DELETE",
-  urlSegments: (data) => ["events", data.eventId],
-  payload: () => null,
+  id: (data) => data.eventId,
 });
-
-export const useUpdateEvent = createSsuMutation<any>({
-  method: "POST",
-  urlSegments: (data) => ["events", data.id],
-  payload: (data) => data,
+export const useUpdateEvent = createContentMutation<any>({
+  method: "PATCH",
+  id: (data) => data.id,
+  payload: (data) => contentPayload("Event", data),
 });

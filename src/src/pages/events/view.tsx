@@ -46,11 +46,6 @@ export function EventView() {
                 event.description ||
                 formatEventDateTime(event.eventDate)}
             </h1>
-            {event.type && event.type !== "Demo" && (
-              <span className="text-xs px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 shrink-0">
-                {event.type}
-              </span>
-            )}
           </div>
           <div className="flex items-center gap-1.5 font-mono text-[0.6875rem] text-muted mb-6">
             <CalendarDays size={13} />
@@ -62,6 +57,7 @@ export function EventView() {
               <LinkifiedText
                 text={event.description}
                 linkClassName="text-action underline"
+                onLinkClick={undefined}
               />
             </p>
           )}

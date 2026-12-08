@@ -21,7 +21,6 @@ import {
   Link as LinkIcon,
 } from "lucide-react";
 
-const EVENT_TYPES = ["Demo", "Workshop", "Informational", "Other"];
 const ATTACHMENT_TYPES = ["Document", "Recording", "Image", "Other"];
 
 export default function EventRegisterModal({ isOpen, onClose }) {
@@ -30,7 +29,6 @@ export default function EventRegisterModal({ isOpen, onClose }) {
     description: "",
     eventDate: new Date().toISOString().split("T")[0],
     eventTime: "09:00",
-    type: "Demo",
     attachments: [],
   });
   const [descriptionError, setDescriptionError] = useState("");
@@ -44,7 +42,6 @@ export default function EventRegisterModal({ isOpen, onClose }) {
         description: "",
         eventDate: new Date().toISOString().split("T")[0],
         eventTime: "09:00",
-        type: "Demo",
         attachments: [],
       });
       setDescriptionError("");
@@ -116,7 +113,6 @@ export default function EventRegisterModal({ isOpen, onClose }) {
         formData.eventDate,
         formData.eventTime,
       ),
-      type: formData.type,
       attachments: formData.attachments.filter((a) => a.url.trim() !== ""),
     };
 
@@ -156,23 +152,6 @@ export default function EventRegisterModal({ isOpen, onClose }) {
             {descriptionError && (
               <p className="text-xs text-red-500">{descriptionError}</p>
             )}
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="event-type">Event Type</Label>
-            <select
-              id="event-type"
-              value={formData.type}
-              onChange={(e) =>
-                setFormData({ ...formData, type: e.target.value })
-              }
-              className="border rounded px-3 py-2 text-sm bg-white dark:bg-gray-800"
-            >
-              {EVENT_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="flex flex-col gap-1 flex-1">
