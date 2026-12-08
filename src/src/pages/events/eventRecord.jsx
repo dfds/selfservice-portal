@@ -1,3 +1,5 @@
+import { contentText } from "@/components/ContentEditor/content";
+import LinkifiedText from "@/components/Text/LinkifiedText";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -10,7 +12,6 @@ import {
 } from "lucide-react";
 import { formatEventDateTime } from "./eventDateTime";
 import { useRybbit } from "@/RybbitContext";
-import LinkifiedText from "@/components/Text/LinkifiedText";
 import { allowsContentAction } from "@/state/remote/queries/contentModel";
 
 export function getAttachmentIcon(type) {
@@ -40,11 +41,7 @@ export function getAttachmentLabel(attachmentType, description) {
   }
 }
 
-export default function EventRecord({
-  event,
-  onDeleteClick,
-  onEditClick,
-}) {
+export default function EventRecord({ event, onDeleteClick, onEditClick }) {
   const { title, description, eventDate, attachments = [] } = event;
   const navigate = useNavigate();
   const { trackEvent } = useRybbit();
@@ -89,17 +86,19 @@ export default function EventRecord({
             }}
             className="no-underline text-[0.875rem] font-semibold text-primary leading-snug group-hover:text-action transition-colors"
           >
-            {title || description || formatEventDateTime(eventDate)}
+            {title ||
+              contentText(description || "") ||
+              formatEventDateTime(eventDate)}
           </a>
         </div>
-        {description && title && (
-          <p className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2 mb-1.5 whitespace-pre-line">
+        {description && (
+          <div className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2 mb-1.5 whitespace-pre-line">
             <LinkifiedText
-              text={description}
+              text={contentText(description)}
               linkClassName="text-action underline"
               onLinkClick={(e) => e.stopPropagation()}
             />
-          </p>
+          </div>
         )}
         <div className="font-mono text-[0.6875rem] text-muted">
           {formatEventDateTime(eventDate)}
@@ -130,30 +129,35 @@ export default function EventRecord({
           </div>
         )}
       </div>
-      {(allowsContentAction(event, "PATCH") || allowsContentAction(event, "DELETE")) && (
+      {(allowsContentAction(event, "PATCH") ||
+        allowsContentAction(event, "DELETE")) && (
         <div className="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-          {allowsContentAction(event, "PATCH") && <button
-            aria-label={`Edit "${title || formatEventDateTime(eventDate)}"`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onEditClick();
-            }}
-            className="p-1.5 rounded-[5px] text-muted hover:text-action hover:bg-surface-subtle transition-colors"
-          >
-            <Pencil size={14} />
-          </button>}
-          {allowsContentAction(event, "DELETE") && <button
-            aria-label={`Delete "${title || formatEventDateTime(eventDate)}"`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onDeleteClick();
-            }}
-            className="p-1.5 rounded-[5px] text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"
-          >
-            <Trash2 size={14} />
-          </button>}
+          {allowsContentAction(event, "PATCH") && (
+            <button
+              aria-label={`Edit "${title || formatEventDateTime(eventDate)}"`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onEditClick();
+              }}
+              className="p-1.5 rounded-[5px] text-muted hover:text-action hover:bg-surface-subtle transition-colors"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
+          {allowsContentAction(event, "DELETE") && (
+            <button
+              aria-label={`Delete "${title || formatEventDateTime(eventDate)}"`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onDeleteClick();
+              }}
+              className="p-1.5 rounded-[5px] text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
         </div>
       )}
     </div>

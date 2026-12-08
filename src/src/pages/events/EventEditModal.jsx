@@ -1,3 +1,8 @@
+import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
+import {
+  hasContent,
+  contentAssetIds,
+} from "@/components/ContentEditor/content";
 import React, { useState, useContext, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +49,7 @@ export default function EventEditModal({ isOpen, onClose, event }) {
   };
 
   const [formData, setFormData] = useState(() => seedFromEvent(event));
+  const [imageUploading, setImageUploading] = useState(false);
   const [descriptionError, setDescriptionError] = useState("");
   const [timeError, setTimeError] = useState("");
 
@@ -54,9 +60,9 @@ export default function EventEditModal({ isOpen, onClose, event }) {
     setTimeError("");
   }, [event]);
 
-  const changeDescription = (e) => {
-    setFormData({ ...formData, description: e.target.value });
-    if (e.target.value.trim() === "") {
+  const changeDescription = (value) => {
+    setFormData({ ...formData, description: value });
+    if (!hasContent(value)) {
       setDescriptionError("Description is required.");
     } else {
       setDescriptionError("");
@@ -97,8 +103,9 @@ export default function EventEditModal({ isOpen, onClose, event }) {
   };
 
   const handleSave = async () => {
+    if (imageUploading) return;
     let valid = true;
-    if (formData.description.trim() === "") {
+    if (!hasContent(formData.description)) {
       setDescriptionError("Description is required.");
       valid = false;
     }
@@ -111,6 +118,7 @@ export default function EventEditModal({ isOpen, onClose, event }) {
 
     const payload = {
       id: event.id,
+      assetIds: contentAssetIds(formData.description),
       title: formData.title,
       description: formData.description,
       eventDate: combineLocalDateTimeToUtc(
@@ -145,14 +153,15 @@ export default function EventEditModal({ isOpen, onClose, event }) {
           </div>
           <div className="flex flex-col gap-1">
             <Label htmlFor="eventDescription">Description</Label>
-            <textarea
+            <ContentEditor
               id="eventDescription"
-              className={styles.recordingDescriptionInput}
-              placeholder="Enter a description"
-              required
+              ownerId={event.id}
+              ownerType="Event"
+              onBusyChange={setImageUploading}
               value={formData.description}
               onChange={changeDescription}
-            ></textarea>
+              label="Event description"
+            />
             {descriptionError && (
               <p className="text-xs text-red-500">{descriptionError}</p>
             )}
@@ -258,7 +267,9 @@ export default function EventEditModal({ isOpen, onClose, event }) {
           </div>
         </div>
         <DialogFooter className="mt-6">
-          <Button onClick={handleSave}>Save Changes</Button>
+          <Button disabled={imageUploading} onClick={handleSave}>
+            Save Changes
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

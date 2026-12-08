@@ -14,6 +14,7 @@ import { TrackedLink } from "@/components/Tracking";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Separator } from "@/components/ui/separator";
 import LinkifiedText from "@/components/Text/LinkifiedText";
+import { contentText } from "@/components/ContentEditor/content";
 import { Layers, List } from "lucide-react";
 
 function HeroRow({ name }) {
@@ -85,7 +86,8 @@ export default function FrontPage() {
   const { data: highlightedItem } = useHighlightedContent();
   const highlighted = highlightedItem ? [highlightedItem] : [];
 
-  const getHighlightedBody = (item) => item.frontpageSummary || item.content || "";
+  const getHighlightedBody = (item) =>
+    item.frontpageSummary || contentText(item.content || "");
 
   return (
     <div className="p-4 sm:p-8">

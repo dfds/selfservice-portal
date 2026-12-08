@@ -1,5 +1,6 @@
 // @ts-check
-const { defineConfig, devices } = require("@playwright/test");
+import { defineConfig, devices } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 
 /**
  * Read environment variables from file.
@@ -10,7 +11,7 @@ const { defineConfig, devices } = require("@playwright/test");
 /**
  * @see https://playwright.dev/docs/test-configuration
  */
-module.exports = defineConfig({
+export default defineConfig({
   testDir: "./tests",
   /* Run tests in files in parallel */
   fullyParallel: true,
@@ -30,7 +31,9 @@ module.exports = defineConfig({
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: "on-first-retry",
   },
-  globalSetup: require.resolve("./tests/auth-globalsetup.js"),
+  globalSetup: fileURLToPath(
+    new URL("./tests/auth-globalsetup.js", import.meta.url),
+  ),
 
   /* Configure projects for major browsers */
   projects: [
