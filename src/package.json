@@ -104,7 +104,8 @@
   "scripts": {
     "start": "vite",
     "build": "vite build",
-    "test": "react-scripts test",
+    "test": "npm run test:unit",
+    "test:unit": "node --experimental-strip-types --test tests/unit/*.test.mjs",
     "eject": "react-scripts eject",
     "dev": "vite"
   },
