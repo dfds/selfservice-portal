@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { intlFormatDistance } from "date-fns";
 import Page from "@/components/Page";
@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import PreAppContext from "@/preAppContext";
+import { allowsContentAction } from "@/state/remote/queries/contentModel";
 import {
   useNews,
   useCreateNews,
@@ -191,9 +191,7 @@ function EditNewsModal({ item, onClose }) {
       payload: {
         title: title.trim(),
         body: body.trim(),
-        ...(trimmedFrontpageSummary
-          ? { frontpageSummary: trimmedFrontpageSummary }
-          : {}),
+        frontpageSummary: trimmedFrontpageSummary || null,
         dueDate: new Date(dueDate).toISOString(),
       },
     });
@@ -283,7 +281,7 @@ function EditNewsModal({ item, onClose }) {
 
 // ── News item row ─────────────────────────────────────────────────────────────
 
-function NewsRow({ item, isCloudEngineerEnabled, onDeleted, onEdit }) {
+function NewsRow({ item, onDeleted, onEdit }) {
   const deleteNews = useDeleteNews();
   const { trackEvent } = useRybbit();
   const remove = useMutationToast(deleteNews, {
@@ -380,9 +378,9 @@ function NewsRow({ item, isCloudEngineerEnabled, onDeleted, onEdit }) {
         </div>
       </div>
 
-      {isCloudEngineerEnabled && (
+      {(allowsContentAction(item, "PATCH") || allowsContentAction(item, "DELETE")) && (
         <div className="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-          <button
+          {allowsContentAction(item, "PATCH") && <button
             aria-label={
               item.isHighlighted
                 ? `Remove highlight from "${item.title}"`
@@ -391,7 +389,7 @@ function NewsRow({ item, isCloudEngineerEnabled, onDeleted, onEdit }) {
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              toggleHighlight({ id: item.id });
+              toggleHighlight({ id: item.id, isHighlighted: !item.isHighlighted });
             }}
             disabled={highlightNews.isPending}
             className={`p-1.5 rounded-[5px] transition-colors disabled:opacity-40 ${
@@ -404,8 +402,8 @@ function NewsRow({ item, isCloudEngineerEnabled, onDeleted, onEdit }) {
               size={14}
               fill={item.isHighlighted ? "currentColor" : "none"}
             />
-          </button>
-          <button
+          </button>}
+          {allowsContentAction(item, "PATCH") && <button
             aria-label={`Edit "${item.title}"`}
             onClick={(e) => {
               e.preventDefault();
@@ -415,8 +413,8 @@ function NewsRow({ item, isCloudEngineerEnabled, onDeleted, onEdit }) {
             className="p-1.5 rounded-[5px] text-muted hover:text-action hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors"
           >
             <Pencil size={14} />
-          </button>
-          <button
+          </button>}
+          {allowsContentAction(item, "DELETE") && <button
             aria-label={`Delete "${item.title}"`}
             onClick={(e) => {
               e.preventDefault();
@@ -427,7 +425,7 @@ function NewsRow({ item, isCloudEngineerEnabled, onDeleted, onEdit }) {
             className="p-1.5 rounded-[5px] text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors disabled:opacity-40"
           >
             <Trash2 size={14} />
-          </button>
+          </button>}
         </div>
       )}
     </div>
@@ -456,15 +454,15 @@ function NewsListSkeleton() {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function NewsPage() {
-  const { isCloudEngineerEnabled } = useContext(PreAppContext);
   const { setActions } = useTopBarActions();
   const [showCreate, setShowCreate] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
 
   const { data, isFetched } = useNews();
+  const canCreate = allowsContentAction(data, "POST");
 
   React.useEffect(() => {
-    if (!isCloudEngineerEnabled) {
+    if (!canCreate) {
       setActions(null);
       return;
     }
@@ -480,17 +478,17 @@ export default function NewsPage() {
       </TrackedButton>,
     );
     return () => setActions(null);
-  }, [isCloudEngineerEnabled]);
+  }, [canCreate]);
 
-  const items = data ?? [];
-  const visibleItems = isCloudEngineerEnabled
-    ? items
-    : items.filter((n) => n.isRelevant);
+  const items = data?.items ?? [];
+  const visibleItems = items.filter((item) =>
+    item.isRelevant || allowsContentAction(item, "PATCH") || allowsContentAction(item, "DELETE"),
+  );
 
   return (
     <Page title="News">
-      {showCreate && <CreateNewsModal onClose={() => setShowCreate(false)} />}
-      {editTarget && (
+      {showCreate && canCreate && <CreateNewsModal onClose={() => setShowCreate(false)} />}
+      {allowsContentAction(editTarget, "PATCH") && (
         <EditNewsModal item={editTarget} onClose={() => setEditTarget(null)} />
       )}
 
@@ -517,7 +515,6 @@ export default function NewsPage() {
             <NewsRow
               key={item.id}
               item={item}
-              isCloudEngineerEnabled={isCloudEngineerEnabled}
               onDeleted={() => {}}
               onEdit={setEditTarget}
             />

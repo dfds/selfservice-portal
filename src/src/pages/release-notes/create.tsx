@@ -1,17 +1,19 @@
-import React, { useContext } from "react";
+import React from "react";
 import Page from "@/components/Page";
 import Nope from "@/components/Nope";
 import "./style.scss";
 
 import { Editor, EditorMode } from "./editor/editor";
-import PreAppContext from "@/preAppContext";
+import { useReleaseNotes } from "@/state/remote/queries/releaseNotes";
+import { allowsContentAction } from "@/state/remote/queries/contentModel";
 
 export default function ReleaseNotesCreate() {
-  const { isCloudEngineerEnabled } = useContext(PreAppContext);
+  const { data, isPending } = useReleaseNotes({ includeDrafts: true });
+  if (isPending) return null;
 
   return (
     <>
-      {isCloudEngineerEnabled ? (
+      {allowsContentAction(data, "POST") ? (
         <Page title="">
           <Editor mode={EditorMode.Create} />
         </Page>

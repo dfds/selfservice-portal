@@ -11,14 +11,13 @@ import { useEvents } from "@/state/remote/queries/events";
 import { useTopBarActions } from "@/components/TopBar/TopBarActionsContext";
 import { TrackedButton } from "@/components/Tracking";
 import AppContext from "@/AppContext";
-import PreAppContext from "@/preAppContext";
+import { allowsContentAction } from "@/state/remote/queries/contentModel";
 import EventRecord from "./eventRecord";
 import EventRegisterModal from "./EventRegisterModal";
 import EventEditModal from "./EventEditModal";
 
 export default function RecordingsSection() {
   const [showRegisterModal, setShowRegisterModal] = useState(false);
-  const { isCloudEngineerEnabled } = useContext(PreAppContext);
   const { removeEvent } = useContext(AppContext);
   const { setActions } = useTopBarActions();
   const [events, setEvents] = useState([]);
@@ -28,10 +27,11 @@ export default function RecordingsSection() {
   const [editEvent, setEditEvent] = useState(null);
 
   const { isFetched: isFetchedEvents, data: eventsData } = useEvents();
+  const canCreate = allowsContentAction(eventsData, "POST");
 
   useEffect(() => {
-    if (isFetchedEvents) {
-      const sorted = [...eventsData].sort(
+    if (eventsData) {
+      const sorted = [...eventsData.items].sort(
         (a, b) => new Date(b.eventDate) - new Date(a.eventDate),
       );
       setEvents(sorted);
@@ -39,7 +39,7 @@ export default function RecordingsSection() {
   }, [isFetchedEvents, eventsData]);
 
   useEffect(() => {
-    if (!isCloudEngineerEnabled) {
+    if (!canCreate) {
       setActions(null);
       return;
     }
@@ -54,17 +54,17 @@ export default function RecordingsSection() {
       </TrackedButton>,
     );
     return () => setActions(null);
-  }, [isCloudEngineerEnabled]);
+  }, [canCreate]);
 
   return (
     <>
-      {showRegisterModal && (
+      {showRegisterModal && canCreate && (
         <EventRegisterModal
           isOpen={showRegisterModal}
           onClose={() => setShowRegisterModal(false)}
         />
       )}
-      {showEditModal && editEvent && (
+      {showEditModal && allowsContentAction(editEvent, "PATCH") && (
         <EventEditModal
           isOpen={showEditModal}
           event={editEvent}
@@ -119,7 +119,6 @@ export default function RecordingsSection() {
             <EventRecord
               key={event.id}
               event={event}
-              isCloudEngineerEnabled={isCloudEngineerEnabled}
               onDeleteClick={() => {
                 setSelectedEventId(event.id);
                 setShowDeleteModal(true);

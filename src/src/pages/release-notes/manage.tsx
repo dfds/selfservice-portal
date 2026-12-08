@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect } from "react";
 import Page from "@/components/Page";
 import { TrackedButton } from "@/components/Tracking";
 import Nope from "@/components/Nope";
@@ -9,7 +9,7 @@ import {
   useDeleteReleaseNote,
 } from "@/state/remote/queries/releaseNotes";
 import { useNavigate } from "react-router-dom";
-import PreAppContext from "@/preAppContext";
+import { allowsContentAction } from "@/state/remote/queries/contentModel";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Badge } from "@/components/ui/badge";
 import { useMutationToast } from "@/hooks/useMutationToast";
@@ -28,7 +28,10 @@ export function ReleaseNotesManage() {
   const { data } = useReleaseNotes({ includeDrafts: true });
   const toggleReleaseNoteActive = useToggleReleaseNoteActive();
   const deleteReleaseNote = useDeleteReleaseNote();
-  const { isCloudEngineerEnabled } = useContext(PreAppContext);
+  const canCreate = allowsContentAction(data, "POST");
+  const canManage = canCreate || (data?.items ?? []).some((item) =>
+    allowsContentAction(item, "PATCH") || allowsContentAction(item, "DELETE"),
+  );
 
   const [notes, setNotes] = useState(data?.items || []);
   const [deleteTarget, setDeleteTarget] = useState<any>(null);
@@ -92,9 +95,9 @@ export function ReleaseNotesManage() {
         }}
       />
 
-      {isCloudEngineerEnabled ? (
+      {canManage ? (
         <Page title="Release Notes archive">
-          <div className="flex items-center justify-end mb-4">
+          {canCreate && <div className="flex items-center justify-end mb-4">
             <TrackedButton
               onClick={() => navigate("/release-notes/create")}
               variation="action"
@@ -108,7 +111,7 @@ export function ReleaseNotesManage() {
             >
               Create Release Note
             </TrackedButton>
-          </div>
+          </div>}
 
           <div className="bg-surface border border-card rounded-[8px] overflow-hidden animate-fade-up">
             {notes.length === 0 ? (
@@ -152,12 +155,12 @@ export function ReleaseNotesManage() {
 
                   {/* Actions */}
                   <div className="flex flex-row flex-wrap gap-2 shrink-0">
-                    {elem._links?.toggleIsActive && (
+                    {allowsContentAction(elem, "PATCH") && (
                       <TrackedButton
                         trackName="ReleaseNote-ToggleActiveButtonClicked"
                         onClick={() => {
                           togglingIdRef.current = elem.id;
-                          fireToggleActive({ id: elem.id });
+                          fireToggleActive({ id: elem.id, isActive: !elem.isActive });
                         }}
                         variation={elem.isActive ? "outline" : "action"}
                         size="small"
@@ -170,7 +173,7 @@ export function ReleaseNotesManage() {
                         {elem.isActive ? "Unpublish" : "Publish"}
                       </TrackedButton>
                     )}
-                    <TrackedButton
+                    {allowsContentAction(elem, "PATCH") && <TrackedButton
                       trackName="ReleaseNote-EditButtonClicked"
                       rybbitEvent={{
                         name: "release-note:edit:opened",
@@ -186,8 +189,8 @@ export function ReleaseNotesManage() {
                       }}
                     >
                       Edit
-                    </TrackedButton>
-                    {elem._links?.remove && (
+                    </TrackedButton>}
+                    {allowsContentAction(elem, "DELETE") && (
                       <TrackedButton
                         trackName="ReleaseNote-DeleteButtonClicked"
                         onClick={() => setDeleteTarget(elem)}
