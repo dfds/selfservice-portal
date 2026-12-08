@@ -1,3 +1,9 @@
+import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
+import {
+  contentText,
+  hasContent,
+} from "@/components/ContentEditor/content";
+import LinkifiedText from "@/components/Text/LinkifiedText";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { intlFormatDistance } from "date-fns";
@@ -24,7 +30,6 @@ import { Trash2, Plus, Newspaper, Star, Pencil } from "lucide-react";
 import { useTopBarActions } from "@/components/TopBar/TopBarActionsContext";
 import { TrackedButton } from "@/components/Tracking";
 import { useRybbit } from "@/RybbitContext";
-import LinkifiedText from "@/components/Text/LinkifiedText";
 
 // ── Create modal ──────────────────────────────────────────────────────────────
 
@@ -52,7 +57,7 @@ function CreateNewsModal({ onClose }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!title.trim() || !body.trim()) return;
+    if (!title.trim() || !hasContent(body)) return;
     const trimmedFrontpageSummary = frontpageSummary.trim();
     submit({
       payload: {
@@ -66,11 +71,11 @@ function CreateNewsModal({ onClose }) {
     });
   };
 
-  const isValid = title.trim().length > 0 && body.trim().length > 0;
+  const isValid = title.trim().length > 0 && hasContent(body);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create news item</DialogTitle>
         </DialogHeader>
@@ -94,13 +99,10 @@ function CreateNewsModal({ onClose }) {
             <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
               Content <span className="text-red-500">*</span>
             </label>
-            <textarea
+            <ContentEditor
               value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Write the news item content…"
-              rows={6}
-              className="w-full rounded-[6px] border border-card bg-surface px-3 py-2 text-[0.8125rem] text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-action resize-y"
-              required
+              onChange={setBody}
+              label="News content"
             />
           </div>
 
@@ -151,6 +153,7 @@ function CreateNewsModal({ onClose }) {
 // ── Edit modal ────────────────────────────────────────────────────────────────
 
 function EditNewsModal({ item, onClose }) {
+
   const initialDueDate = item.dueDate ? item.dueDate.slice(0, 10) : "";
   const [title, setTitle] = useState(item.title ?? "");
   const [body, setBody] = useState(item.body ?? "");
@@ -184,11 +187,13 @@ function EditNewsModal({ item, onClose }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!title.trim() || !body.trim()) return;
+    if (!title.trim() || !hasContent(body)) return;
     const trimmedFrontpageSummary = frontpageSummary.trim();
+
     submit({
       id: item.id,
       payload: {
+
         title: title.trim(),
         body: body.trim(),
         frontpageSummary: trimmedFrontpageSummary || null,
@@ -197,11 +202,11 @@ function EditNewsModal({ item, onClose }) {
     });
   };
 
-  const isValid = title.trim().length > 0 && body.trim().length > 0;
+  const isValid = title.trim().length > 0 && hasContent(body);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit news item</DialogTitle>
         </DialogHeader>
@@ -225,13 +230,13 @@ function EditNewsModal({ item, onClose }) {
             <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
               Content <span className="text-red-500">*</span>
             </label>
-            <textarea
+            <ContentEditor
+
+
+
               value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Write the news item content…"
-              rows={6}
-              className="w-full rounded-[6px] border border-card bg-surface px-3 py-2 text-[0.8125rem] text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-action resize-y"
-              required
+              onChange={setBody}
+              label="News content"
             />
           </div>
 
@@ -269,7 +274,10 @@ function EditNewsModal({ item, onClose }) {
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={!isValid || updateNews.isPending}>
+            <Button
+              type="submit"
+              disabled={!isValid || updateNews.isPending}
+            >
               {updateNews.isPending ? "Saving…" : "Save changes"}
             </Button>
           </DialogFooter>
@@ -361,13 +369,13 @@ function NewsRow({ item, onDeleted, onEdit }) {
             </span>
           )}
         </div>
-        <p className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2">
+        <div className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2">
           <LinkifiedText
-            text={item.body}
+            text={contentText(item.body || "")}
             linkClassName="text-action underline"
             onLinkClick={(e) => e.stopPropagation()}
           />
-        </p>
+        </div>
         <div className="mt-1.5 font-mono text-[0.6875rem] text-muted">
           {timeAgo}
           {item.createdBy && (
@@ -378,54 +386,64 @@ function NewsRow({ item, onDeleted, onEdit }) {
         </div>
       </div>
 
-      {(allowsContentAction(item, "PATCH") || allowsContentAction(item, "DELETE")) && (
+      {(allowsContentAction(item, "PATCH") ||
+        allowsContentAction(item, "DELETE")) && (
         <div className="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-          {allowsContentAction(item, "PATCH") && <button
-            aria-label={
-              item.isHighlighted
-                ? `Remove highlight from "${item.title}"`
-                : `Highlight "${item.title}"`
-            }
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              toggleHighlight({ id: item.id, isHighlighted: !item.isHighlighted });
-            }}
-            disabled={highlightNews.isPending}
-            className={`p-1.5 rounded-[5px] transition-colors disabled:opacity-40 ${
-              item.isHighlighted
-                ? "text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/20"
-                : "text-muted hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/20"
-            }`}
-          >
-            <Star
-              size={14}
-              fill={item.isHighlighted ? "currentColor" : "none"}
-            />
-          </button>}
-          {allowsContentAction(item, "PATCH") && <button
-            aria-label={`Edit "${item.title}"`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onEdit(item);
-            }}
-            className="p-1.5 rounded-[5px] text-muted hover:text-action hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors"
-          >
-            <Pencil size={14} />
-          </button>}
-          {allowsContentAction(item, "DELETE") && <button
-            aria-label={`Delete "${item.title}"`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              remove({ id: item.id });
-            }}
-            disabled={deleteNews.isPending}
-            className="p-1.5 rounded-[5px] text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors disabled:opacity-40"
-          >
-            <Trash2 size={14} />
-          </button>}
+          {allowsContentAction(item, "PATCH") && (
+            <button
+              aria-label={
+                item.isHighlighted
+                  ? `Remove highlight from "${item.title}"`
+                  : `Highlight "${item.title}"`
+              }
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleHighlight({
+                  id: item.id,
+                  isHighlighted: !item.isHighlighted,
+                });
+              }}
+              disabled={highlightNews.isPending}
+              className={`p-1.5 rounded-[5px] transition-colors disabled:opacity-40 ${
+                item.isHighlighted
+                  ? "text-amber-500 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/20"
+                  : "text-muted hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/20"
+              }`}
+            >
+              <Star
+                size={14}
+                fill={item.isHighlighted ? "currentColor" : "none"}
+              />
+            </button>
+          )}
+          {allowsContentAction(item, "PATCH") && (
+            <button
+              aria-label={`Edit "${item.title}"`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onEdit(item);
+              }}
+              className="p-1.5 rounded-[5px] text-muted hover:text-action hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
+          {allowsContentAction(item, "DELETE") && (
+            <button
+              aria-label={`Delete "${item.title}"`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                remove({ id: item.id });
+              }}
+              disabled={deleteNews.isPending}
+              className="p-1.5 rounded-[5px] text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors disabled:opacity-40"
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -481,13 +499,18 @@ export default function NewsPage() {
   }, [canCreate]);
 
   const items = data?.items ?? [];
-  const visibleItems = items.filter((item) =>
-    item.isRelevant || allowsContentAction(item, "PATCH") || allowsContentAction(item, "DELETE"),
+  const visibleItems = items.filter(
+    (item) =>
+      item.isRelevant ||
+      allowsContentAction(item, "PATCH") ||
+      allowsContentAction(item, "DELETE"),
   );
 
   return (
     <Page title="News">
-      {showCreate && canCreate && <CreateNewsModal onClose={() => setShowCreate(false)} />}
+      {showCreate && canCreate && (
+        <CreateNewsModal onClose={() => setShowCreate(false)} />
+      )}
       {allowsContentAction(editTarget, "PATCH") && (
         <EditNewsModal item={editTarget} onClose={() => setEditTarget(null)} />
       )}

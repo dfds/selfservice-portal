@@ -105,9 +105,13 @@ function ReleaseNotesList() {
 export default function ReleaseNotes() {
   const navigate = useNavigate();
   const { data } = useReleaseNotes({ includeDrafts: true });
-  const canManage = allowsContentAction(data, "POST") || (data?.items ?? []).some((item) =>
-    allowsContentAction(item, "PATCH") || allowsContentAction(item, "DELETE"),
-  );
+  const canManage =
+    allowsContentAction(data, "POST") ||
+    (data?.items ?? []).some(
+      (item) =>
+        allowsContentAction(item, "PATCH") ||
+        allowsContentAction(item, "DELETE"),
+    );
 
   return (
     <Page title="Release Notes">

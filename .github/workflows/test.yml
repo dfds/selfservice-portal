@@ -26,5 +26,7 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: cd src && npm install
+      - name: Install Chromium and OS dependencies
+        run: cd src && npx playwright install --with-deps chromium
       - name: Run tests
         run: make test
