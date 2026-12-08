@@ -1,8 +1,5 @@
 import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
-import {
-  contentText,
-  hasContent,
-} from "@/components/ContentEditor/content";
+import { contentText, hasContent } from "@/components/ContentEditor/content";
 import LinkifiedText from "@/components/Text/LinkifiedText";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -153,7 +150,6 @@ function CreateNewsModal({ onClose }) {
 // ── Edit modal ────────────────────────────────────────────────────────────────
 
 function EditNewsModal({ item, onClose }) {
-
   const initialDueDate = item.dueDate ? item.dueDate.slice(0, 10) : "";
   const [title, setTitle] = useState(item.title ?? "");
   const [body, setBody] = useState(item.body ?? "");
@@ -193,7 +189,6 @@ function EditNewsModal({ item, onClose }) {
     submit({
       id: item.id,
       payload: {
-
         title: title.trim(),
         body: body.trim(),
         frontpageSummary: trimmedFrontpageSummary || null,
@@ -231,9 +226,6 @@ function EditNewsModal({ item, onClose }) {
               Content <span className="text-red-500">*</span>
             </label>
             <ContentEditor
-
-
-
               value={body}
               onChange={setBody}
               label="News content"
@@ -274,10 +266,7 @@ function EditNewsModal({ item, onClose }) {
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={!isValid || updateNews.isPending}
-            >
+            <Button type="submit" disabled={!isValid || updateNews.isPending}>
               {updateNews.isPending ? "Saving…" : "Save changes"}
             </Button>
           </DialogFooter>

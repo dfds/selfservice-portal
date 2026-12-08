@@ -1,8 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
-import {
-  parseContent,
-} from "@/components/ContentEditor/content";
+import { parseContent } from "@/components/ContentEditor/content";
 import React, { useState } from "react";
 import { Input } from "./input";
 import {
@@ -100,11 +98,9 @@ export function Editor({ defaultContent, mode, doc }: EditorProps) {
   };
 
   const handleOnSave = () => {
-
     updateReleaseNote.mutate(
       {
         payload: {
-
           title: title,
           content: editorContent,
           releaseDate: new Date(releaseDate).toJSON(),
@@ -151,9 +147,7 @@ export function Editor({ defaultContent, mode, doc }: EditorProps) {
             <TrackedButton
               trackName="ReleaseNotes-Save"
               disabled={
-
-                createReleaseNote.isPending ||
-                updateReleaseNote.isPending
+                createReleaseNote.isPending || updateReleaseNote.isPending
               }
               onClick={
                 mode === EditorMode.Create ? handleOnSaveDraft : handleOnSave
@@ -201,9 +195,6 @@ export function Editor({ defaultContent, mode, doc }: EditorProps) {
         )}
 
         <ContentEditor
-
-
-
           value={editorContent}
           onChange={setEditorContent}
           readOnly={mode === EditorMode.View}

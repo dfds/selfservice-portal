@@ -55,12 +55,7 @@ export function NewsView() {
             )}
           </div>
           <div className="text-[0.875rem] text-secondary leading-relaxed whitespace-pre-wrap">
-            <ContentEditor
-              value={data.body}
-
-
-              readOnly
-            />
+            <ContentEditor value={data.body} readOnly />
           </div>
         </article>
       )}

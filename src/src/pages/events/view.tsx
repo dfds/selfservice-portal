@@ -55,12 +55,7 @@ export function EventView() {
 
           {event.description && (
             <div className="text-[0.875rem] text-secondary leading-relaxed whitespace-pre-wrap mb-6">
-              <ContentEditor
-                value={event.description}
-
-
-                readOnly
-              />
+              <ContentEditor value={event.description} readOnly />
             </div>
           )}
 

@@ -1,7 +1,5 @@
 import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
-import {
-  hasContent,
-} from "@/components/ContentEditor/content";
+import { hasContent } from "@/components/ContentEditor/content";
 import React, { useState, useContext, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -102,7 +100,6 @@ export default function EventEditModal({ isOpen, onClose, event }) {
   };
 
   const handleSave = async () => {
-
     let valid = true;
     if (!hasContent(formData.description)) {
       setDescriptionError("Description is required.");
@@ -154,9 +151,6 @@ export default function EventEditModal({ isOpen, onClose, event }) {
             <Label htmlFor="eventDescription">Description</Label>
             <ContentEditor
               id="eventDescription"
-
-
-
               value={formData.description}
               onChange={changeDescription}
               label="Event description"
