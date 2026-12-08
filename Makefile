@@ -78,11 +78,8 @@ stylecheck: ## checks formatting and linting
 help: ## Shows this list
 	@grep -F -h "##" $(MAKEFILE_LIST) | sed -e 's/\(\:.*\#\#\)/\:\ /' | grep -F -v grep -F | sed -e 's/\\$$//' | sed -e 's/##//'
 
-.PHONY: test test-content test-e2e
+.PHONY: test test-e2e
 test: ## Run the same self-contained unit/browser suite as GitHub CI
-	@$(MAKE) test-content
-
-test-content: ## Run content unit and isolated editor browser tests (no backend required)
 	@cd src && npm test
 
 test-e2e: ## Run full-stack Playwright tests (requires frontend, backend and E2E credentials)
