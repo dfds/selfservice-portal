@@ -13,10 +13,16 @@ export const useRelevantNews = createSsuQuery<
   select: (data) => ({ newsItems: relevantNews(data.items) }),
   staleTime: 60000,
 });
-export const useNews = createSsuQuery<ContentList, ContentList & { items: NewsItem[] }>({
+export const useNews = createSsuQuery<
+  ContentList,
+  ContentList & { items: NewsItem[] }
+>({
   queryKey: ["news", "list"],
   urlSegments: ["content?type=News"],
-  select: (data) => ({ ...data, items: data.items.map((item) => newsView(item)) }),
+  select: (data) => ({
+    ...data,
+    items: data.items.map((item) => newsView(item)),
+  }),
 });
 export const useNewsItem = createSsuParamQuery<string, ContentItem, NewsItem>({
   queryKey: (id) => ["news", "details", id],

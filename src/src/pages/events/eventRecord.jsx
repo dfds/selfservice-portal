@@ -40,11 +40,7 @@ export function getAttachmentLabel(attachmentType, description) {
   }
 }
 
-export default function EventRecord({
-  event,
-  onDeleteClick,
-  onEditClick,
-}) {
+export default function EventRecord({ event, onDeleteClick, onEditClick }) {
   const { title, description, eventDate, attachments = [] } = event;
   const navigate = useNavigate();
   const { trackEvent } = useRybbit();
@@ -130,30 +126,35 @@ export default function EventRecord({
           </div>
         )}
       </div>
-      {(allowsContentAction(event, "PATCH") || allowsContentAction(event, "DELETE")) && (
+      {(allowsContentAction(event, "PATCH") ||
+        allowsContentAction(event, "DELETE")) && (
         <div className="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-          {allowsContentAction(event, "PATCH") && <button
-            aria-label={`Edit "${title || formatEventDateTime(eventDate)}"`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onEditClick();
-            }}
-            className="p-1.5 rounded-[5px] text-muted hover:text-action hover:bg-surface-subtle transition-colors"
-          >
-            <Pencil size={14} />
-          </button>}
-          {allowsContentAction(event, "DELETE") && <button
-            aria-label={`Delete "${title || formatEventDateTime(eventDate)}"`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onDeleteClick();
-            }}
-            className="p-1.5 rounded-[5px] text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"
-          >
-            <Trash2 size={14} />
-          </button>}
+          {allowsContentAction(event, "PATCH") && (
+            <button
+              aria-label={`Edit "${title || formatEventDateTime(eventDate)}"`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onEditClick();
+              }}
+              className="p-1.5 rounded-[5px] text-muted hover:text-action hover:bg-surface-subtle transition-colors"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
+          {allowsContentAction(event, "DELETE") && (
+            <button
+              aria-label={`Delete "${title || formatEventDateTime(eventDate)}"`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onDeleteClick();
+              }}
+              className="p-1.5 rounded-[5px] text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
         </div>
       )}
     </div>
