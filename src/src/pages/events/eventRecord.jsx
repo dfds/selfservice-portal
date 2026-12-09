@@ -17,7 +17,7 @@ import { useRybbit } from "@/RybbitContext";
 import { allowsContentAction } from "@/state/remote/queries/contentModel";
 
 export function getAttachmentIcon(type) {
-  switch (type) {
+  switch (type?.toLowerCase()) {
     case "recording":
       return <Play className="h-3.5 w-3.5" />;
     case "document":
@@ -92,11 +92,11 @@ export default function EventRecord({ event, onDeleteClick, onEditClick }) {
               contentText(description || "") ||
               formatEventDateTime(eventDate)}
           </a>
-          <Badge
-            variant={event.status === "Published" ? "soft-success" : "outline"}
-          >
-            {event.status}
-          </Badge>
+          {event.status === "Published" && (
+            <Badge variant="soft-success" className="shrink-0 text-[0.625rem]">
+              Published
+            </Badge>
+          )}
         </div>
         {description && (
           <div className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2 mb-1.5 whitespace-pre-line">

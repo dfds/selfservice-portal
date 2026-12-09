@@ -47,9 +47,21 @@ try {
   let assets = [];
   let failure = false;
   let uploads = 0;
+  let cancelledUploads = 0;
+  page.on("requestfailed", (request) => {
+    if (
+      request.url().endsWith("/api/upload") &&
+      request.failure()?.errorText.includes("ABORTED")
+    )
+      cancelledUploads++;
+  });
+  let holdUploads = false;
+  const releaseUploads = [];
   await page.route("**/api/assets", (route) => route.fulfill({ json: assets }));
   await page.route("**/api/upload", async (route) => {
     uploads++;
+    if (holdUploads)
+      await new Promise((resolve) => releaseUploads.push(resolve));
     if (failure) return route.fulfill({ status: 500, body: "Upload failed" });
     assets = [{ assetId: "image-one", url: "/preview.png" }];
     return route.fulfill({ json: assets[0] });
@@ -66,17 +78,38 @@ try {
   await page.goto(
     "http://127.0.0.1:4178/tests/browser/content-editor.html?unsaved=1",
   );
-  await expect(page.getByRole("button", { name: "Add image" })).toBeDisabled();
+  const imageButton = page.getByRole("button", {
+    name: "Add image",
+    exact: true,
+  });
+  await expect(imageButton).toBeDisabled();
+  await expect(imageButton.locator("svg")).toBeVisible();
+  await expect(imageButton).toHaveText("");
+  await expect(
+    page.getByText("Save first to add images.", { exact: true }),
+  ).toHaveCount(0);
+  await imageButton.locator("..").hover();
+  await expect(page.getByRole("tooltip")).toContainText(
+    "Save the content before adding images",
+  );
   await page.goto("http://127.0.0.1:4178/tests/browser/content-editor.html");
   await expect(page.getByRole("textbox", { name: "Content" })).toContainText(
     "Legacy body",
   );
+  await expect(imageButton).toBeEnabled();
+  await expect(imageButton.locator("svg")).toBeVisible();
+  await expect(imageButton).toHaveText("");
+  await imageButton.hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Add image");
   const file = {
     name: "banner.png",
     mimeType: "image/png",
     buffer: Buffer.from([1, 2, 3, 4]),
   };
-  await page.locator("input[type=file]").setInputFiles({
+  const chooserOpened = page.waitForEvent("filechooser");
+  await imageButton.click();
+  const chooser = await chooserOpened;
+  await chooser.setFiles({
     name: "bad.svg",
     mimeType: "image/svg+xml",
     buffer: Buffer.from("<svg/>"),
@@ -86,6 +119,7 @@ try {
   failure = true;
   await page.locator("input[type=file]").setInputFiles(file);
   await expect(page.getByRole("alert")).toContainText("upload failed");
+  await expect(page.locator(".tiptap").getByRole("progressbar")).toHaveCount(0);
   failure = false;
   await page.locator("input[type=file]").setInputFiles(file);
   await expect(page.locator(".tiptap img")).toHaveAttribute(
@@ -96,15 +130,113 @@ try {
   expect(await page.getByTestId("saved").textContent()).not.toContain(
     "/preview.png",
   );
+  holdUploads = true;
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({ ...file, name: "cancel.png" });
+  await expect(
+    page
+      .locator(".tiptap")
+      .getByRole("progressbar", { name: "Uploading cancel.png" }),
+  ).toBeVisible();
+  await expect(imageButton).toBeEnabled();
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({ ...file, name: "keep.png" });
+  await expect(page.locator(".tiptap").getByRole("progressbar")).toHaveCount(2);
+  await expect(
+    page.getByRole("button", { name: "Toggle read-only" }),
+  ).toBeDisabled();
+  await expect(page.getByTestId("saved")).not.toContainText("cancel.png");
+  await expect(page.getByTestId("saved")).not.toContainText("keep.png");
+  await page
+    .getByRole("textbox", { name: "Content", exact: true })
+    .press("ArrowRight");
+  await page
+    .getByRole("textbox", { name: "Content", exact: true })
+    .pressSequentially("Before images ");
+  await expect(page.locator(".tiptap").getByRole("progressbar")).toHaveCount(2);
+  await page.screenshot({
+    path: "/tmp/selfservice-image-upload-progress.png",
+    fullPage: true,
+  });
+  await page
+    .locator(".tiptap")
+    .getByRole("button", { name: "Cancel upload of cancel.png", exact: true })
+    .click();
+  await expect(page.locator(".tiptap").getByRole("progressbar")).toHaveCount(1);
+  await expect.poll(() => cancelledUploads).toBe(1);
+  await expect(
+    page.getByRole("button", { name: "Toggle read-only" }),
+  ).toBeDisabled();
+  await expect.poll(() => releaseUploads.length).toBe(2);
+  releaseUploads[0]();
+  await expect(page.locator(".tiptap img")).toHaveCount(1);
+  releaseUploads[1]();
+  await expect(page.locator(".tiptap").getByRole("progressbar")).toHaveCount(0);
+  await expect(page.locator(".tiptap img")).toHaveCount(2);
+  await expect(page.locator('.tiptap img[alt="cancel.png"]')).toHaveCount(0);
+  await expect(page.locator('.tiptap img[alt="keep.png"]')).toBeVisible();
+  await expect(page.getByTestId("saved")).toContainText("Before images");
+  await expect(
+    page.getByRole("button", { name: "Toggle read-only" }),
+  ).toBeEnabled();
+  await expect(
+    page.locator(".tiptap").getByRole("button", { name: /^Remove image/ }),
+  ).toHaveCount(2);
+  const removeKeep = page.getByRole("button", {
+    name: 'Remove image "keep.png"',
+    exact: true,
+  });
+  await page.mouse.move(0, 0);
+  await expect(removeKeep).toHaveText("");
+  await expect(removeKeep.locator("svg")).toHaveCount(1);
+  await expect(removeKeep).toHaveCSS("position", "absolute");
+  await expect(removeKeep).toHaveCSS("opacity", "0");
+  await removeKeep.focus();
+  await expect(removeKeep).toHaveCSS("opacity", "1");
+  await removeKeep.press("Tab");
+  await expect(removeKeep).toHaveCSS("opacity", "0");
+  await page.locator('.tiptap img[alt="keep.png"]').locator("..").hover();
+  await expect(removeKeep).toHaveCSS("opacity", "1");
   await page.getByRole("button", { name: "Toggle read-only" }).click();
-  await expect(page.locator(".tiptap img")).toHaveAttribute(
+  await expect(
+    page.locator(".tiptap").getByRole("button", { name: /^Remove image/ }),
+  ).toHaveCount(0);
+  await expect(page.locator(".tiptap img").first()).toHaveAttribute(
     "src",
     "/preview.png",
   );
   await expect(page.getByRole("button", { name: "Add image" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Toggle read-only" }).click();
+  await page.locator('.tiptap img[alt="keep.png"]').locator("..").hover();
+  await page
+    .getByRole("button", { name: 'Remove image "keep.png"', exact: true })
+    .click();
+  await expect(page.locator(".tiptap img")).toHaveCount(1);
+  await expect(page.getByTestId("saved")).not.toContainText("keep.png");
+  await expect(page.getByTestId("saved")).toContainText("Before images");
+  await page
+    .getByRole("textbox", { name: "Content", exact: true })
+    .press("Control+z");
+  await expect(page.locator('.tiptap img[alt="keep.png"]')).toBeVisible();
+  await page
+    .getByRole("textbox", { name: "Content", exact: true })
+    .press("Control+Shift+z");
+  await expect(page.locator(".tiptap img")).toHaveCount(1);
+  const removeBanner = page.getByRole("button", {
+    name: 'Remove image "banner.png"',
+    exact: true,
+  });
+  await removeBanner.focus();
+  await expect(removeBanner).toHaveCSS("opacity", "1");
+  await removeBanner.press("Enter");
+  await expect(page.locator(".tiptap img")).toHaveCount(0);
+  await expect(page.getByTestId("saved")).not.toContainText("cid:image-one");
+  await expect(page.getByTestId("saved")).toContainText("Before images");
   expect(errors).toEqual([]);
   console.log(
-    "PASS: unsaved guard, legacy text, invalid image, upload failure/retry, stable references, read-only preview",
+    "PASS: upload icon, loading bars, cancellation, mapped insertion, image removal with undo/redo, stable references and read-only guards",
   );
 } finally {
   await browser?.close();

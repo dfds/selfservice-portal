@@ -4,6 +4,7 @@ import { EditorContent, EditorContext, useEditor } from "@tiptap/react";
 // --- Tiptap Core Extensions ---
 import { StarterKit } from "@tiptap/starter-kit";
 import { ContentImage, ContentImageUpload } from "./ContentImages";
+import { ImageUploadPlaceholders } from "./ImageUploadPlaceholders";
 import {
   PrivateAssetOwnerType,
   useOwnerAssets,
@@ -262,6 +263,7 @@ export function ContentEditor({
       TaskItem.configure({ nested: true }),
       Highlight.configure({ multicolor: true }),
       ContentImage,
+      ImageUploadPlaceholders,
       Typography,
       Superscript,
       Subscript,

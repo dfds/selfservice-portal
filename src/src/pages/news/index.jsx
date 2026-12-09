@@ -15,7 +15,6 @@ import {
 } from "@/state/remote/queries/news";
 import { useMutationToast } from "@/hooks/useMutationToast";
 import { Trash2, Plus, Newspaper, Star, Pencil } from "lucide-react";
-import { useTopBarActions } from "@/components/TopBar/TopBarActionsContext";
 import { TrackedButton } from "@/components/Tracking";
 import { useRybbit } from "@/RybbitContext";
 
@@ -95,15 +94,10 @@ function NewsRow({ item, onDeleted, onEdit }) {
           >
             {item.title}
           </a>
-          <Badge
-            variant={item.status === "Published" ? "soft-success" : "outline"}
-          >
-            {item.status}
-          </Badge>
-          {item.isHighlighted && (
-            <span className="inline-flex items-center h-[18px] px-1.5 rounded-[4px] bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-mono text-[0.625rem] tracking-[0.04em]">
-              highlighted
-            </span>
+          {item.status === "Published" && (
+            <Badge variant="soft-success" className="shrink-0 text-[0.625rem]">
+              Published
+            </Badge>
           )}
         </div>
         <div className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2">
@@ -210,30 +204,10 @@ function NewsListSkeleton() {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function NewsPage() {
-  const { setActions } = useTopBarActions();
   const navigate = useNavigate();
 
   const { data, isFetched } = useNews();
   const canCreate = allowsContentAction(data, "POST");
-
-  React.useEffect(() => {
-    if (!canCreate) {
-      setActions(null);
-      return;
-    }
-    setActions(
-      <TrackedButton
-        trackName="News-CreateClicked"
-        rybbitEvent={{ name: "news:create:opened" }}
-        size="sm"
-        onClick={() => navigate("/news/create")}
-      >
-        <Plus size={14} className="mr-1" />
-        New item
-      </TrackedButton>,
-    );
-    return () => setActions(null);
-  }, [canCreate]);
 
   const items = data?.items ?? [];
   const visibleItems = items.filter(
@@ -244,7 +218,22 @@ export default function NewsPage() {
   );
 
   return (
-    <Page title="News">
+    <Page
+      title="News"
+      actions={
+        canCreate && (
+          <TrackedButton
+            trackName="News-CreateClicked"
+            rybbitEvent={{ name: "news:create:opened" }}
+            size="sm"
+            onClick={() => navigate("/news/create")}
+          >
+            <Plus size={14} className="mr-1" />
+            New News item
+          </TrackedButton>
+        )
+      }
+    >
       <InfoAlert className="mb-4 animate-fade-up animate-stagger-1">
         <p className="font-semibold mb-1">Platform news</p>
         <p>

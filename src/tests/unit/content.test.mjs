@@ -114,7 +114,7 @@ test("event attachments exclude server metadata and category", () => {
     {
       id: "a",
       url: "https://example.com",
-      attachmentType: "Recording",
+      type: "Recording",
       description: "Video",
     },
   ]);
@@ -122,9 +122,8 @@ test("event attachments exclude server metadata and category", () => {
 test("projects current views without depending on removed API links", () => {
   assert.equal(newsView(item()).body, "Body");
   assert.equal(
-    eventView(
-      item({ type: "Event", attachments: [{ attachmentType: "Recording" }] }),
-    ).attachments[0].type,
+    eventView(item({ type: "Event", attachments: [{ type: "Recording" }] }))
+      .attachments[0].type,
     "Recording",
   );
   assert.equal(releaseNoteView(item({ status: "Draft" })).isActive, false);

@@ -80,6 +80,50 @@ const compiled = ts
 const { initialEditorState, editorPayload, editorSnapshot } = await import(
   `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`
 );
+test("Event saves serialize attachment request fields and preserve loaded types", () => {
+  const existing = {
+    id: "attachment-id",
+    url: "https://example.com/recording",
+    type: "Recording",
+    description: "Recording",
+    createdAt: "2030-01-01T00:00:00Z",
+  };
+  const state = initialEditorState("Event", {
+    title: "Event",
+    date: "2030-01-02T09:00:00Z",
+    status: "Draft",
+    content: "Body",
+    attachments: [existing],
+  });
+  assert.equal(state.attachments[0].type, "Recording");
+  state.attachments.push({
+    url: "https://example.com/document",
+    type: "Document",
+    description: "Slides",
+  });
+  state.attachments.push({ url: "  ", type: "Other" });
+  for (const creating of [true, false]) {
+    assert.deepEqual(editorPayload("Event", state, creating).attachments, [
+      {
+        id: "attachment-id",
+        url: "https://example.com/recording",
+        type: "Recording",
+        description: "Recording",
+      },
+      {
+        url: "https://example.com/document",
+        type: "Document",
+        description: "Slides",
+      },
+    ]);
+  }
+  assert.equal(
+    state.attachments[0].createdAt,
+    existing.createdAt,
+    "saving does not mutate loaded resources",
+  );
+});
+
 for (const type of ["News", "Event", "ReleaseNote"]) {
   test(`${type} defaults to Draft and preserves status and content when saving`, () => {
     const state = initialEditorState(type);

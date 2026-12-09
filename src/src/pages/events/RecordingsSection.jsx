@@ -8,8 +8,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useEvents } from "@/state/remote/queries/events";
-import { useTopBarActions } from "@/components/TopBar/TopBarActionsContext";
-import { TrackedButton } from "@/components/Tracking";
 import AppContext from "@/AppContext";
 import { allowsContentAction } from "@/state/remote/queries/contentModel";
 import EventRecord from "./eventRecord";
@@ -18,13 +16,11 @@ import { useNavigate } from "react-router-dom";
 export default function RecordingsSection() {
   const navigate = useNavigate();
   const { removeEvent } = useContext(AppContext);
-  const { setActions } = useTopBarActions();
   const [events, setEvents] = useState([]);
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const { isFetched: isFetchedEvents, data: eventsData } = useEvents();
-  const canCreate = allowsContentAction(eventsData, "POST");
 
   useEffect(() => {
     if (eventsData) {
@@ -39,24 +35,6 @@ export default function RecordingsSection() {
       setEvents(sorted);
     }
   }, [isFetchedEvents, eventsData]);
-
-  useEffect(() => {
-    if (!canCreate) {
-      setActions(null);
-      return;
-    }
-    setActions(
-      <TrackedButton
-        trackName="RegisterEvent"
-        rybbitEvent={{ name: "event:registration:submitted" }}
-        size="sm"
-        onClick={() => navigate("/events/create")}
-      >
-        Register Event
-      </TrackedButton>,
-    );
-    return () => setActions(null);
-  }, [canCreate]);
 
   return (
     <>

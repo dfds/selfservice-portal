@@ -77,7 +77,18 @@ export function editorPayload(
       ? { frontpageSummary: state.frontpageSummary.trim() || null }
       : {}),
     ...(type === "Event"
-      ? { attachments: state.attachments.filter((a) => a.url.trim()) }
+      ? {
+          attachments: state.attachments
+            .filter((a) => a.url.trim())
+            .map((a) => ({
+              ...(a.id ? { id: a.id } : {}),
+              url: a.url,
+              type: a.type,
+              ...(a.description !== undefined
+                ? { description: a.description }
+                : {}),
+            })),
+        }
       : {}),
   };
 }

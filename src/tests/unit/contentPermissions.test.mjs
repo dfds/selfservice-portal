@@ -9,6 +9,7 @@ let data;
 let ceMode = false;
 let routeId = "one";
 let submitted;
+let topBarActions;
 const noop = () => {};
 const react = {
   createElement: (type, props, ...children) => ({
@@ -21,7 +22,9 @@ const react = {
     typeof initial === "function" ? initial() : initial,
     noop,
   ],
-  useEffect: noop,
+  useEffect: (effect) => {
+    effect();
+  },
   useContext: () => ({ isCloudEngineerEnabled: ceMode }),
   useRef: () => ({ current: null }),
 };
@@ -43,7 +46,12 @@ const stubs = new Proxy(
       if (name === "intlFormatDistance" || name === "formatEventDateTime")
         return () => "date";
       if (name === "useRybbit") return () => ({ trackEvent: noop });
-      if (name === "useTopBarActions") return () => ({ setActions: noop });
+      if (name === "useTopBarActions")
+        return () => ({
+          setActions: (actions) => {
+            topBarActions = actions;
+          },
+        });
       if (name === "useNavigate") return () => noop;
       if (name === "useMutationToast")
         return () => (payload) => {
@@ -76,6 +84,8 @@ async function load(path, extra = "") {
       ? model
       : name.endsWith("ContentEditor/content")
       ? richText
+      : name.endsWith("/ContentPublicationButton")
+      ? { default: "PublicationButton" }
       : name.endsWith("/Nope")
       ? { default: "Nope" }
       : name.endsWith("/Page")
@@ -84,9 +94,14 @@ async function load(path, extra = "") {
   );
   return exports;
 }
-const { NewsRow } = await load("news/index.jsx", "\nexport { NewsRow };\n");
-const { default: EventRecord } = await load("events/eventRecord.jsx");
-const { default: Manage } = await load("release-notes/manage.tsx");
+const { default: NewsPage, NewsRow } = await load(
+  "news/index.jsx",
+  "\nexport { NewsRow };\n",
+);
+const { default: EventsPage } = await load("events/index.jsx");
+const { default: EventRecord, getAttachmentIcon } = await load(
+  "events/eventRecord.jsx",
+);
 const { default: SharedEditor } = await load(
   "../components/ContentEditor/ContentEditorPage.tsx",
 );
@@ -98,7 +113,9 @@ const Edit = () => {
   routeId = "one";
   return SharedEditor({ type: "ReleaseNote" });
 };
-const { default: Releases } = await load("release-notes/index.jsx");
+const { default: Releases, ReleaseNoteRow } = await load(
+  "release-notes/index.jsx",
+);
 const { default: PublicationButton } = await load(
   "../components/ContentEditor/ContentPublicationButton.tsx",
 );
@@ -159,6 +176,30 @@ test("publication controls require PATCH and send only the new status", () => {
   }
 });
 
+test("event attachments render icons matching API attachment types", () => {
+  const expected = {
+    Recording: "Play",
+    Document: "FileText",
+    Image: "Image",
+    Other: "Link",
+  };
+  const attachments = Object.keys(expected).map((type) => ({
+    type,
+    url: `https://example.com/${type}`,
+  }));
+  const tree = EventRecord({ event: { ...item(["GET"]), attachments } });
+  for (const attachment of attachments) {
+    const link = nodes(tree).find((node) => node.props.href === attachment.url);
+    assert.equal(link.children[0].type, expected[attachment.type]);
+    assert.equal(
+      getAttachmentIcon(attachment.type.toLowerCase()).type,
+      expected[attachment.type],
+    );
+  }
+  assert.equal(getAttachmentIcon(undefined).type, "Link");
+  assert.equal(getAttachmentIcon("Unknown").type, "Link");
+});
+
 for (const allow of [
   ["GET"],
   ["GET", "PATCH"],
@@ -199,34 +240,72 @@ for (const allow of [
       allow.includes("PATCH"),
     );
     data = { ...resource(["GET"]), items: [item(allow)] };
-    const management = labels(Manage());
+    const releaseTree = ReleaseNoteRow({ note: item(allow), onDelete: noop });
+    const management = labels(releaseTree);
     assert.equal(
       management.some((label) => /highlight/i.test(label)),
       false,
       "Release Notes do not have a highlight action",
     );
     assert.equal(
-      management.includes("ReleaseNote-ToggleActiveButtonClicked"),
+      nodes(releaseTree).some((node) => node.type === "PublicationButton"),
       allow.includes("PATCH"),
     );
+    assert.equal(management.includes('Edit "Title"'), allow.includes("PATCH"));
     assert.equal(
-      management.includes("ReleaseNote-EditButtonClicked"),
-      allow.includes("PATCH"),
-    );
-    assert.equal(
-      management.includes("ReleaseNote-DeleteButtonClicked"),
+      management.includes('Delete "Title"'),
       allow.includes("DELETE"),
     );
     assert.equal(management.includes("ReleaseNote-CreateButtonClicked"), false);
   });
 }
+test("content lists show only a Published tag to the right of the title", () => {
+  for (const status of ["Draft", "Published"]) {
+    const record = { ...item(["GET", "PATCH"]), status, isHighlighted: true };
+    const news = NewsRow({ item: record });
+    for (const tree of [
+      news,
+      EventRecord({ event: record }),
+      ReleaseNoteRow({ note: record, onDelete: noop }),
+    ]) {
+      const badges = nodes(tree).filter((node) => node.type === "Badge");
+      assert.equal(badges.length, status === "Published" ? 1 : 0);
+      if (badges.length) {
+        assert.deepEqual(badges[0].children, ["Published"]);
+        const parent = nodes(tree).find((node) =>
+          node.children?.includes(badges[0]),
+        );
+        assert.match(parent.props.className, /\bflex\b/);
+        assert.match(parent.props.className, /\bitems-center\b/);
+        const previous =
+          parent.children[parent.children.indexOf(badges[0]) - 1];
+        assert.ok(
+          nodes(previous).some((node) => node.children?.includes("Title")),
+          "Published immediately follows the title in the same row",
+        );
+      }
+      assert.equal(
+        nodes(tree).some((node) => node.children?.includes("highlighted")),
+        false,
+      );
+    }
+    assert.ok(
+      labels(news).includes('Remove highlight from "Title"'),
+      "the highlighted star remains available",
+    );
+  }
+});
+
 test("missing links deny content actions even in CE mode", () => {
   ceMode = true;
   const noLinks = { ...item([]), _links: undefined };
   assert.deepEqual(labels(NewsRow({ item: noLinks })), []);
   assert.deepEqual(labels(EventRecord({ event: noLinks })), []);
   data = { items: [noLinks] };
-  assert.deepEqual(labels(Manage()), []);
+  assert.deepEqual(
+    labels(ReleaseNoteRow({ note: noLinks, onDelete: noop })),
+    [],
+  );
   assert.equal(
     nodes(Create()).some((node) => node.type?.name === "ContentForm"),
     false,
@@ -234,16 +313,70 @@ test("missing links deny content actions even in CE mode", () => {
   ceMode = false;
 });
 
+test("release notes main list includes manageable drafts and public notes without a management step", () => {
+  data = {
+    ...resource(["GET"]),
+    items: [
+      { ...item(["GET"]), id: "published", status: "Published" },
+      { ...item(["GET"]), id: "hidden-draft", status: "Draft" },
+      { ...item(["GET", "PATCH"]), id: "editable-draft", status: "Draft" },
+      { ...item(["GET", "DELETE"]), id: "deletable-draft", status: "Draft" },
+    ],
+  };
+  const page = Releases();
+  assert.deepEqual(
+    nodes(page)
+      .filter((node) => node.type === ReleaseNoteRow)
+      .map((node) => node.props.note.id),
+    ["published", "editable-draft", "deletable-draft"],
+  );
+  assert.equal(
+    nodes(page).some((node) => node.props.href === "/release-notes/manage"),
+    false,
+  );
+});
+
+test("content create buttons are named by type and provided alongside the page title", () => {
+  for (const [component, title, label] of [
+    [NewsPage, "News", "New News item"],
+    [EventsPage, "Cloud Engineering Events", "New Event"],
+    [Releases, "Release Notes", "New Release Note"],
+  ]) {
+    for (const canCreate of [true, false]) {
+      data = { ...resource(canCreate ? ["GET", "POST"] : ["GET"]), items: [] };
+      topBarActions = undefined;
+      const page = nodes(component()).find((node) => node.type === "Page");
+      assert.equal(page.props.title, title);
+      assert.equal(!!page.props.actions, canCreate);
+      if (canCreate)
+        assert.equal(
+          page.props.actions.children
+            .flat(Infinity)
+            .filter((child) => typeof child === "string")
+            .join("")
+            .trim(),
+          label,
+        );
+      assert.equal(
+        topBarActions,
+        undefined,
+        "content create actions no longer use the global top bar",
+      );
+    }
+  }
+});
+
 test("release-note creation and direct edit routes use collection/item permissions, not CE mode", () => {
   for (const allow of [["GET"], ["GET", "POST"]]) {
     data = { ...resource(allow), items: [] };
+    const page = Releases();
     assert.equal(
-      labels(Manage()).includes("ReleaseNote-CreateButtonClicked"),
+      labels(page.props.actions).includes("ReleaseNote-CreateButtonClicked"),
       allow.includes("POST"),
     );
     assert.equal(
-      nodes(Releases()).some((node) => node.type?.name === "ManageButton"),
-      allow.includes("POST"),
+      nodes(page).some((node) => node.type?.name === "ManageButton"),
+      false,
     );
     assert.equal(
       nodes(Create()).some((node) => node.type?.name === "ContentForm"),

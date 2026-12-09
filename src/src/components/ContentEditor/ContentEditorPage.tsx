@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import Page from "@/components/Page";
@@ -49,7 +50,7 @@ const sections = {
     title: "Release Note",
     date: "Release date",
     content: "Release note content",
-    close: "/release-notes/manage",
+    close: "/release-notes",
   },
 };
 
@@ -225,21 +226,7 @@ function ContentForm({
         )}
         {type === "Event" && (
           <div className="space-y-3">
-            <div className="flex justify-between items-center">
-              <h2 className="text-sm font-semibold">Attachments</h2>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  change("attachments", [
-                    ...state.attachments,
-                    { url: "", attachmentType: "Recording", description: "" },
-                  ])
-                }
-              >
-                Add Attachment
-              </Button>
-            </div>
+            <h2 className="text-sm font-semibold">Attachments</h2>
             {state.attachments.map((attachment, index) => {
               const changeAttachment = (field: string, value: string) =>
                 change(
@@ -251,8 +238,23 @@ function ContentForm({
               return (
                 <div
                   key={index}
-                  className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
+                  className="grid grid-cols-1 md:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_auto] gap-3 items-end"
                 >
+                  <div className="w-36 max-w-full">
+                    <Label htmlFor={`attachment-type-${index}`}>Type</Label>
+                    <select
+                      id={`attachment-type-${index}`}
+                      className="w-full h-9 rounded-md border border-card bg-surface px-3 text-sm"
+                      value={attachment.type}
+                      onChange={(e) => changeAttachment("type", e.target.value)}
+                    >
+                      {["Document", "Recording", "Image", "Other"].map(
+                        (value) => (
+                          <option key={value}>{value}</option>
+                        ),
+                      )}
+                    </select>
+                  </div>
                   <div>
                     <Label htmlFor={`attachment-url-${index}`}>URL</Label>
                     <Input
@@ -261,23 +263,6 @@ function ContentForm({
                       onChange={(e) => changeAttachment("url", e.target.value)}
                       maxLength={500}
                     />
-                  </div>
-                  <div>
-                    <Label htmlFor={`attachment-type-${index}`}>Type</Label>
-                    <select
-                      id={`attachment-type-${index}`}
-                      className="w-full h-9 rounded-md border border-card bg-surface px-3 text-sm"
-                      value={attachment.attachmentType}
-                      onChange={(e) =>
-                        changeAttachment("attachmentType", e.target.value)
-                      }
-                    >
-                      {["Document", "Recording", "Image", "Other"].map(
-                        (value) => (
-                          <option key={value}>{value}</option>
-                        ),
-                      )}
-                    </select>
                   </div>
                   <div>
                     <Label htmlFor={`attachment-description-${index}`}>
@@ -292,9 +277,11 @@ function ContentForm({
                       maxLength={200}
                     />
                   </div>
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
+                    className="justify-self-end inline-flex h-9 w-9 items-center justify-center border-0 bg-transparent text-muted hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-action"
+                    aria-label={`Remove attachment ${index + 1}`}
+                    title="Remove attachment"
                     onClick={() =>
                       change(
                         "attachments",
@@ -302,11 +289,23 @@ function ContentForm({
                       )
                     }
                   >
-                    Remove attachment {index + 1}
-                  </Button>
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
                 </div>
               );
             })}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                change("attachments", [
+                  ...state.attachments,
+                  { url: "", type: "Recording", description: "" },
+                ])
+              }
+            >
+              Add Attachment
+            </Button>
           </div>
         )}
       </fieldset>
