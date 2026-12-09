@@ -13,7 +13,7 @@ import { Underline } from "@tiptap/extension-underline";
 import { TextAlign } from "@tiptap/extension-text-align";
 import { Highlight } from "@tiptap/extension-highlight";
 import { Typography } from "@tiptap/extension-typography";
-import { Link } from "@/pages/release-notes/editor/tiptap/components/tiptap-extension/link-extension";
+import { Link } from "@/components/ContentEditor/tiptap/components/tiptap-extension/link-extension";
 import { useToast } from "@/context/ToastContext";
 import { queryClient } from "@/state/remote/client";
 import {

@@ -1,6 +1,6 @@
 import { createSsuQuery, createSsuParamQuery } from "../queryFactory";
 import { createContentMutation } from "./content";
-import { contentPayload, eventView, frontpageEvents } from "./contentModel";
+import { eventView, frontpageEvents } from "./contentModel";
 import type { ContentItem, ContentList } from "./contentModel";
 
 export const useEventSignups = createSsuQuery({
@@ -34,16 +34,7 @@ export const useFrontpageEvents = createSsuQuery<
   select: (data) => frontpageEvents(data.items),
 });
 export const useUpcomingEvents = useFrontpageEvents;
-export const useRegisterEvent = createContentMutation<any>({
-  method: "POST",
-  payload: (data) => contentPayload("Event", data, true),
-});
 export const useDeleteEvent = createContentMutation<{ eventId: string }>({
   method: "DELETE",
   id: (data) => data.eventId,
-});
-export const useUpdateEvent = createContentMutation<any>({
-  method: "PATCH",
-  id: (data) => data.id,
-  payload: (data) => contentPayload("Event", data),
 });

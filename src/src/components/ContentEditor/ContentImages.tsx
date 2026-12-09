@@ -20,13 +20,13 @@ import {
   imageUploadPosition,
   removeImageUpload,
 } from "./ImageUploadPlaceholders";
-import { Button as ToolbarButton } from "@/pages/release-notes/editor/tiptap/components/tiptap-ui-primitive/button";
-import { ImagePlusIcon } from "@/pages/release-notes/editor/tiptap/components/tiptap-icons/image-plus-icon";
+import { Button as ToolbarButton } from "@/components/ContentEditor/tiptap/components/tiptap-ui-primitive/button";
+import { ImagePlusIcon } from "@/components/ContentEditor/tiptap/components/tiptap-icons/image-plus-icon";
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
-} from "@/pages/release-notes/editor/tiptap/components/tiptap-ui-primitive/tooltip";
+} from "@/components/ContentEditor/tiptap/components/tiptap-ui-primitive/tooltip";
 
 function ContentImageView({ node, editor, deleteNode }: NodeViewProps) {
   const [editable, setEditable] = React.useState(editor.isEditable);

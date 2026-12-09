@@ -1,6 +1,6 @@
 import { createSsuParamQuery } from "../queryFactory";
 import { createContentMutation } from "./content";
-import { contentPayload, releaseNoteView } from "./contentModel";
+import { releaseNoteView } from "./contentModel";
 import type { ContentItem, ContentList } from "./contentModel";
 
 export interface useReleaseNotesProps {
@@ -40,41 +40,6 @@ export const useReleaseNote = createSsuParamQuery<
   urlSegments: (id) => ["content", id],
   select: releaseNoteView,
 });
-export const useCreateReleaseNote = createContentMutation<{ payload: any }>({
-  method: "POST",
-  payload: (data) => contentPayload("ReleaseNote", data.payload, true),
-});
-const useUpdateReleaseNoteMutation = createContentMutation<{
-  id: string;
-  payload: any;
-}>({
-  method: "PATCH",
-  id: (data) => data.id,
-  payload: (data) => contentPayload("ReleaseNote", data.payload),
-});
-export function useUpdateReleaseNote(id: string) {
-  const mutation = useUpdateReleaseNoteMutation();
-  return {
-    ...mutation,
-    mutate: (
-      data: { payload: any },
-      options?: Parameters<typeof mutation.mutate>[1],
-    ) => mutation.mutate({ ...data, id }, options),
-    mutateAsync: (
-      data: { payload: any },
-      options?: Parameters<typeof mutation.mutateAsync>[1],
-    ) => mutation.mutateAsync({ ...data, id }, options),
-  };
-}
-export const useToggleReleaseNoteActive = createContentMutation<{
-  id: string;
-  isActive: boolean;
-}>({
-  method: "PATCH",
-  id: (data) => data.id,
-  payload: (data) => ({ status: data.isActive ? "Published" : "Draft" }),
-});
-export const useToggleNoteActivity = useToggleReleaseNoteActive;
 export const useDeleteReleaseNote = createContentMutation<{ id: string }>({
   method: "DELETE",
   id: (data) => data.id,

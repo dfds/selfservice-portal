@@ -1,6 +1,6 @@
 import { createSsuQuery, createSsuParamQuery } from "../queryFactory";
 import { createContentMutation } from "./content";
-import { contentPayload, newsView, relevantNews } from "./contentModel";
+import { newsView, relevantNews } from "./contentModel";
 import type { ContentItem, ContentList } from "./contentModel";
 
 export type NewsItem = ReturnType<typeof newsView>;
@@ -28,23 +28,6 @@ export const useNewsItem = createSsuParamQuery<string, ContentItem, NewsItem>({
   queryKey: (id) => ["news", "details", id],
   urlSegments: (id) => ["content", id],
   select: (item) => newsView(item),
-});
-type NewsInput = {
-  payload: {
-    title: string;
-    body: string;
-    dueDate: string;
-    frontpageSummary?: string | null;
-  };
-};
-export const useCreateNews = createContentMutation<NewsInput>({
-  method: "POST",
-  payload: (data) => contentPayload("News", data.payload, true),
-});
-export const useUpdateNews = createContentMutation<NewsInput & { id: string }>({
-  method: "PATCH",
-  id: (data) => data.id,
-  payload: (data) => contentPayload("News", data.payload),
 });
 export const useDeleteNews = createContentMutation<{ id: string }>({
   method: "DELETE",

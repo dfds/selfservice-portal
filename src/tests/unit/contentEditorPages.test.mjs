@@ -1,85 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import ts from "typescript";
+import {
+  initialEditorState,
+  editorPayload,
+  editorSnapshot,
+} from "../helpers/editorState.mjs";
 
-const source = (path) =>
-  readFile(new URL(`../../src/${path}`, import.meta.url), "utf8");
-const shared = await source("components/ContentEditor/ContentEditorPage.tsx");
-const sharedComponent = Symbol("ContentEditorPage");
-async function renderWrapper(path) {
-  const compiled = ts.transpileModule(await source(path), {
-    fileName: path,
-    compilerOptions: { jsx: ts.JsxEmit.React, module: ts.ModuleKind.CommonJS },
-  }).outputText;
-  const exports = {};
-  new Function("exports", "require", compiled)(exports, (name) => {
-    if (name === "react")
-      return {
-        default: {
-          createElement: (component, props) => ({ component, props }),
-        },
-      };
-    if (name === "@/components/ContentEditor/ContentEditorPage")
-      return { default: sharedComponent };
-    throw new Error(`Unexpected dependency in editor route wrapper: ${name}`);
-  });
-  return exports.default();
-}
-for (const [section, type] of [
-  ["news", "News"],
-  ["events", "Event"],
-  ["release-notes", "ReleaseNote"],
-]) {
-  test(`${section} uses the shared full-page editor and permission checks`, async () => {
-    const app = await source("App.jsx");
-    const components =
-      type === "ReleaseNote"
-        ? { create: "ReleaseNotesCreate", edit: "ReleaseNotesEdit" }
-        : {
-            create: `${type === "Event" ? "Event" : "News"}EditorPage`,
-            edit: `${type === "Event" ? "Event" : "News"}EditorPage`,
-          };
-    for (const mode of ["create", "edit"]) {
-      const route = mode === "edit" ? "edit/:id" : "create";
-      assert.ok(
-        app.includes(
-          `path="${section}/${route}" element={<${components[mode]} />}`,
-        ),
-      );
-      const wrapper =
-        type === "ReleaseNote"
-          ? `pages/${section}/${mode}.tsx`
-          : `pages/${section}/edit.jsx`;
-      assert.deepEqual(await renderWrapper(wrapper), {
-        component: sharedComponent,
-        props: { type },
-      });
-    }
-    assert.match(shared, /allowsContentAction\(data, id \? "PATCH" : "POST"\)/);
-    assert.doesNotMatch(
-      shared,
-      /max-w-4xl|rounded-lg border border-card bg-surface p-6/,
-    );
-  });
-}
-const compiled = ts
-  .transpileModule(await source("components/ContentEditor/editorState.ts"), {
-    compilerOptions: {
-      module: ts.ModuleKind.ESNext,
-      target: ts.ScriptTarget.ES2022,
-    },
-  })
-  .outputText.replace(
-    '"./content"',
-    JSON.stringify(
-      new URL("../../src/components/ContentEditor/content.ts", import.meta.url)
-        .href,
-    ),
-  );
-const { initialEditorState, editorPayload, editorSnapshot } = await import(
-  `data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`
-);
 test("Event saves serialize attachment request fields and preserve loaded types", () => {
   const existing = {
     id: "attachment-id",

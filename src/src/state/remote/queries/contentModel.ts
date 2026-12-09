@@ -38,52 +38,6 @@ export interface ContentList extends ContentResource {
   items: ContentItem[];
 }
 
-// Keep existing view models at the UI boundary; the API receives canonical fields only.
-export function contentPayload(type: ContentType, input: any, create = false) {
-  const payload: Record<string, unknown> = {};
-  if (create) {
-    payload.type = type;
-    payload.status =
-      type === "ReleaseNote"
-        ? input.isActive
-          ? "Published"
-          : "Draft"
-        : "Published";
-  }
-  for (const field of [
-    "title",
-    "frontpageSummary",
-    "isHighlighted",
-    "status",
-    "assetIds",
-  ]) {
-    if (input[field] !== undefined) payload[field] = input[field];
-  }
-  const content =
-    type === "News"
-      ? input.body
-      : type === "Event"
-      ? input.description
-      : input.content;
-  const date =
-    type === "News"
-      ? input.dueDate
-      : type === "Event"
-      ? input.eventDate
-      : input.releaseDate;
-  if (content !== undefined) payload.content = content;
-  if (date !== undefined) payload.date = new Date(date).toISOString();
-  if (input.attachments !== undefined) {
-    payload.attachments = input.attachments.map((a: any) => ({
-      ...(a.id ? { id: a.id } : {}),
-      url: a.url,
-      type: a.type,
-      ...(a.description !== undefined ? { description: a.description } : {}),
-    }));
-  }
-  return payload;
-}
-
 export function newsView(item: ContentItem, now = new Date()) {
   return {
     ...item,

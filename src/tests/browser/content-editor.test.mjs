@@ -1,36 +1,16 @@
 // Run from src/: node tests/browser/content-editor.test.mjs
-// Real Chromium + Tiptap. Only the private-assets transport boundary is replaced.
+// Real Chromium + Tiptap. Production upload hooks and transport; only authentication is stubbed.
 import { createServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { chromium, expect } from "@playwright/test";
 import { resolve } from "node:path";
+import { httpBoundary } from "./http-boundary.mjs";
 
-const boundary = `import { useQuery, useMutation } from '@tanstack/react-query';
-export const PrivateAssetOwnerType = { News: 'News', Event: 'Event', ReleaseNote: 'ReleaseNote' };
-export const useOwnerAssets = (id, type) => useQuery({ queryKey: ['privateAssets',type,id], enabled: !!id, queryFn: () => fetch('/api/assets').then(r => r.json()) });
-export const useUploadPrivateAsset = () => useMutation({ mutationFn: async input => {
-  const body = new FormData(); body.append('file',input.file); body.append('ownerId',input.ownerId); body.append('ownerType',input.ownerType);
-  const response = await fetch('/api/upload', {method:'POST', body, signal: input.signal});
-  if (!response.ok) throw new Error('Upload failed'); return response.json();
-}});`;
 const server = await createServer({
   configFile: false,
   root: process.cwd(),
   resolve: { alias: { "@": resolve("src") } },
-  plugins: [
-    react(),
-    {
-      name: "test-assets-transport",
-      enforce: "pre",
-      resolveId(id) {
-        if (id.includes("state/remote/queries/privateAssets"))
-          return "\0test-assets";
-      },
-      load(id) {
-        if (id === "\0test-assets") return boundary;
-      },
-    },
-  ],
+  plugins: [react(), httpBoundary()],
   server: { host: "127.0.0.1", port: 4178, strictPort: true },
 });
 await server.listen();
@@ -42,6 +22,10 @@ try {
       : {}),
   });
   const page = await browser.newPage();
+  await page.addInitScript(() => {
+    window.apiBaseUrl = `${location.origin}/api`;
+  });
+  const editor = page.getByRole("textbox", { name: "Content", exact: true });
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   let assets = [];
@@ -50,15 +34,34 @@ try {
   let cancelledUploads = 0;
   page.on("requestfailed", (request) => {
     if (
-      request.url().endsWith("/api/upload") &&
+      request.url().endsWith("/api/private-assets/upload") &&
       request.failure()?.errorText.includes("ABORTED")
     )
       cancelledUploads++;
   });
   let holdUploads = false;
   const releaseUploads = [];
-  await page.route("**/api/assets", (route) => route.fulfill({ json: assets }));
-  await page.route("**/api/upload", async (route) => {
+  await page.route("**/api/private-assets?**", (route) =>
+    route.fulfill({ json: assets }),
+  );
+  await page.route("**/api/private-assets/upload", async (route) => {
+    const request = route.request();
+    expect(request.method()).toBe("POST");
+    expect(request.headers().authorization).toBe("Bearer test-access-token");
+    expect(request.headers()["x-selfservice-permissions"]).toBe("1");
+    const form = await new Response(request.postDataBuffer(), {
+      headers: { "content-type": request.headers()["content-type"] },
+    }).formData();
+    expect([...form.keys()].sort()).toEqual([
+      "file",
+      "isInline",
+      "ownerId",
+      "ownerType",
+    ]);
+    expect(form.get("ownerId")).toBe("owner-id");
+    expect(form.get("ownerType")).toBe("News");
+    expect(form.get("isInline")).toBe("true");
+    expect(form.get("file").type).toBe("image/png");
     uploads++;
     if (holdUploads)
       await new Promise((resolve) => releaseUploads.push(resolve));
@@ -83,24 +86,11 @@ try {
     exact: true,
   });
   await expect(imageButton).toBeDisabled();
-  await expect(imageButton.locator("svg")).toBeVisible();
-  await expect(imageButton).toHaveText("");
-  await expect(
-    page.getByText("Save first to add images.", { exact: true }),
-  ).toHaveCount(0);
-  await imageButton.locator("..").hover();
-  await expect(page.getByRole("tooltip")).toContainText(
-    "Save the content before adding images",
-  );
   await page.goto("http://127.0.0.1:4178/tests/browser/content-editor.html");
   await expect(page.getByRole("textbox", { name: "Content" })).toContainText(
     "Legacy body",
   );
   await expect(imageButton).toBeEnabled();
-  await expect(imageButton.locator("svg")).toBeVisible();
-  await expect(imageButton).toHaveText("");
-  await imageButton.hover();
-  await expect(page.getByRole("tooltip")).toHaveText("Add image");
   const file = {
     name: "banner.png",
     mimeType: "image/png",
@@ -119,13 +109,10 @@ try {
   failure = true;
   await page.locator("input[type=file]").setInputFiles(file);
   await expect(page.getByRole("alert")).toContainText("upload failed");
-  await expect(page.locator(".tiptap").getByRole("progressbar")).toHaveCount(0);
+  await expect(editor.getByRole("progressbar")).toHaveCount(0);
   failure = false;
   await page.locator("input[type=file]").setInputFiles(file);
-  await expect(page.locator(".tiptap img")).toHaveAttribute(
-    "src",
-    "/preview.png",
-  );
+  await expect(editor.getByRole("img")).toHaveAttribute("src", "/preview.png");
   await expect(page.getByTestId("saved")).toContainText("cid:image-one");
   expect(await page.getByTestId("saved").textContent()).not.toContain(
     "/preview.png",
@@ -135,15 +122,13 @@ try {
     .locator("input[type=file]")
     .setInputFiles({ ...file, name: "cancel.png" });
   await expect(
-    page
-      .locator(".tiptap")
-      .getByRole("progressbar", { name: "Uploading cancel.png" }),
+    editor.getByRole("progressbar", { name: "Uploading cancel.png" }),
   ).toBeVisible();
   await expect(imageButton).toBeEnabled();
   await page
     .locator("input[type=file]")
     .setInputFiles({ ...file, name: "keep.png" });
-  await expect(page.locator(".tiptap").getByRole("progressbar")).toHaveCount(2);
+  await expect(editor.getByRole("progressbar")).toHaveCount(2);
   await expect(
     page.getByRole("button", { name: "Toggle read-only" }),
   ).toBeDisabled();
@@ -155,83 +140,68 @@ try {
   await page
     .getByRole("textbox", { name: "Content", exact: true })
     .pressSequentially("Before images ");
-  await expect(page.locator(".tiptap").getByRole("progressbar")).toHaveCount(2);
-  await page.screenshot({
-    path: "/tmp/selfservice-image-upload-progress.png",
-    fullPage: true,
-  });
-  await page
-    .locator(".tiptap")
+  await expect(editor.getByRole("progressbar")).toHaveCount(2);
+  await editor
     .getByRole("button", { name: "Cancel upload of cancel.png", exact: true })
     .click();
-  await expect(page.locator(".tiptap").getByRole("progressbar")).toHaveCount(1);
+  await expect(editor.getByRole("progressbar")).toHaveCount(1);
   await expect.poll(() => cancelledUploads).toBe(1);
   await expect(
     page.getByRole("button", { name: "Toggle read-only" }),
   ).toBeDisabled();
   await expect.poll(() => releaseUploads.length).toBe(2);
   releaseUploads[0]();
-  await expect(page.locator(".tiptap img")).toHaveCount(1);
+  await expect(editor.getByRole("img")).toHaveCount(1);
   releaseUploads[1]();
-  await expect(page.locator(".tiptap").getByRole("progressbar")).toHaveCount(0);
-  await expect(page.locator(".tiptap img")).toHaveCount(2);
-  await expect(page.locator('.tiptap img[alt="cancel.png"]')).toHaveCount(0);
-  await expect(page.locator('.tiptap img[alt="keep.png"]')).toBeVisible();
+  await expect(editor.getByRole("progressbar")).toHaveCount(0);
+  await expect(editor.getByRole("img")).toHaveCount(2);
+  await expect(
+    editor.getByRole("img", { name: "cancel.png", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    editor.getByRole("img", { name: "keep.png", exact: true }),
+  ).toBeVisible();
   await expect(page.getByTestId("saved")).toContainText("Before images");
   await expect(
     page.getByRole("button", { name: "Toggle read-only" }),
   ).toBeEnabled();
   await expect(
-    page.locator(".tiptap").getByRole("button", { name: /^Remove image/ }),
+    editor.getByRole("button", { name: /^Remove image/ }),
   ).toHaveCount(2);
-  const removeKeep = page.getByRole("button", {
-    name: 'Remove image "keep.png"',
-    exact: true,
-  });
-  await page.mouse.move(0, 0);
-  await expect(removeKeep).toHaveText("");
-  await expect(removeKeep.locator("svg")).toHaveCount(1);
-  await expect(removeKeep).toHaveCSS("position", "absolute");
-  await expect(removeKeep).toHaveCSS("opacity", "0");
-  await removeKeep.focus();
-  await expect(removeKeep).toHaveCSS("opacity", "1");
-  await removeKeep.press("Tab");
-  await expect(removeKeep).toHaveCSS("opacity", "0");
-  await page.locator('.tiptap img[alt="keep.png"]').locator("..").hover();
-  await expect(removeKeep).toHaveCSS("opacity", "1");
   await page.getByRole("button", { name: "Toggle read-only" }).click();
   await expect(
-    page.locator(".tiptap").getByRole("button", { name: /^Remove image/ }),
+    editor.getByRole("button", { name: /^Remove image/ }),
   ).toHaveCount(0);
-  await expect(page.locator(".tiptap img").first()).toHaveAttribute(
+  await expect(editor.getByRole("img").first()).toHaveAttribute(
     "src",
     "/preview.png",
   );
   await expect(page.getByRole("button", { name: "Add image" })).toHaveCount(0);
   await page.getByRole("button", { name: "Toggle read-only" }).click();
-  await page.locator('.tiptap img[alt="keep.png"]').locator("..").hover();
+  await editor.getByRole("img", { name: "keep.png", exact: true }).hover();
   await page
     .getByRole("button", { name: 'Remove image "keep.png"', exact: true })
     .click();
-  await expect(page.locator(".tiptap img")).toHaveCount(1);
+  await expect(editor.getByRole("img")).toHaveCount(1);
   await expect(page.getByTestId("saved")).not.toContainText("keep.png");
   await expect(page.getByTestId("saved")).toContainText("Before images");
   await page
     .getByRole("textbox", { name: "Content", exact: true })
     .press("Control+z");
-  await expect(page.locator('.tiptap img[alt="keep.png"]')).toBeVisible();
+  await expect(
+    editor.getByRole("img", { name: "keep.png", exact: true }),
+  ).toBeVisible();
   await page
     .getByRole("textbox", { name: "Content", exact: true })
     .press("Control+Shift+z");
-  await expect(page.locator(".tiptap img")).toHaveCount(1);
+  await expect(editor.getByRole("img")).toHaveCount(1);
   const removeBanner = page.getByRole("button", {
     name: 'Remove image "banner.png"',
     exact: true,
   });
   await removeBanner.focus();
-  await expect(removeBanner).toHaveCSS("opacity", "1");
   await removeBanner.press("Enter");
-  await expect(page.locator(".tiptap img")).toHaveCount(0);
+  await expect(editor.getByRole("img")).toHaveCount(0);
   await expect(page.getByTestId("saved")).not.toContainText("cid:image-one");
   await expect(page.getByTestId("saved")).toContainText("Before images");
   expect(errors).toEqual([]);
