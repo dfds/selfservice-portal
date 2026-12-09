@@ -24,9 +24,7 @@ export function ReleaseNotesView() {
 
   return (
     <Page title="">
-      {contentReady && (
-        <Editor defaultContent={content} doc={doc} />
-      )}
+      {contentReady && <Editor defaultContent={content} doc={doc} />}
     </Page>
   );
 }
