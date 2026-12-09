@@ -1,6 +1,8 @@
 import { contentText } from "@/components/ContentEditor/content";
 import LinkifiedText from "@/components/Text/LinkifiedText";
 import React from "react";
+import ContentPublicationButton from "@/components/ContentEditor/ContentPublicationButton";
+import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import {
   Trash2,
@@ -90,6 +92,11 @@ export default function EventRecord({ event, onDeleteClick, onEditClick }) {
               contentText(description || "") ||
               formatEventDateTime(eventDate)}
           </a>
+          <Badge
+            variant={event.status === "Published" ? "soft-success" : "outline"}
+          >
+            {event.status}
+          </Badge>
         </div>
         {description && (
           <div className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2 mb-1.5 whitespace-pre-line">
@@ -129,9 +136,10 @@ export default function EventRecord({ event, onDeleteClick, onEditClick }) {
           </div>
         )}
       </div>
+      <ContentPublicationButton item={event} />
       {(allowsContentAction(event, "PATCH") ||
         allowsContentAction(event, "DELETE")) && (
-        <div className="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+        <div className="flex-shrink-0 flex items-center gap-1">
           {allowsContentAction(event, "PATCH") && (
             <button
               aria-label={`Edit "${title || formatEventDateTime(eventDate)}"`}

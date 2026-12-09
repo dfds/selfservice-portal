@@ -106,7 +106,7 @@
     "build": "vite build",
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "node --experimental-strip-types --test tests/unit/*.test.mjs",
-    "test:browser": "node tests/browser/content-editor.test.mjs",
+    "test:browser": "node tests/browser/content-editor.test.mjs && node tests/browser/content-pages.test.mjs",
     "eject": "react-scripts eject",
     "dev": "vite"
   },

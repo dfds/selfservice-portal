@@ -1,28 +1,15 @@
-import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
-import {
-  contentText,
-  hasContent,
-  contentAssetIds,
-} from "@/components/ContentEditor/content";
+import { contentText } from "@/components/ContentEditor/content";
 import LinkifiedText from "@/components/Text/LinkifiedText";
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useNavigate } from "react-router-dom";
 import { intlFormatDistance } from "date-fns";
 import Page from "@/components/Page";
-import { Button } from "@/components/ui/button";
+import ContentPublicationButton from "@/components/ContentEditor/ContentPublicationButton";
+import { Badge } from "@/components/ui/badge";
 import { InfoAlert } from "@/components/ui/InfoAlert";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { allowsContentAction } from "@/state/remote/queries/contentModel";
 import {
   useNews,
-  useCreateNews,
-  useUpdateNews,
   useDeleteNews,
   useHighlightNews,
 } from "@/state/remote/queries/news";
@@ -31,262 +18,6 @@ import { Trash2, Plus, Newspaper, Star, Pencil } from "lucide-react";
 import { useTopBarActions } from "@/components/TopBar/TopBarActionsContext";
 import { TrackedButton } from "@/components/Tracking";
 import { useRybbit } from "@/RybbitContext";
-
-// ── Create modal ──────────────────────────────────────────────────────────────
-
-function CreateNewsModal({ onClose }) {
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [frontpageSummary, setFrontpageSummary] = useState("");
-  const [dueDate, setDueDate] = useState(
-    new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-  );
-
-  const createNews = useCreateNews();
-  const { trackEvent } = useRybbit();
-  const submit = useMutationToast(createNews, {
-    invalidateKeys: [["news", "list"]],
-    successMessage: "News item created",
-    errorMessage: "Failed to create news item",
-    onSuccess: (data) => {
-      trackEvent("news:create:submitted", {
-        has_due_date: true,
-      });
-      onClose();
-    },
-  });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!title.trim() || !hasContent(body)) return;
-    const trimmedFrontpageSummary = frontpageSummary.trim();
-    submit({
-      payload: {
-        title: title.trim(),
-        body: body.trim(),
-        ...(trimmedFrontpageSummary
-          ? { frontpageSummary: trimmedFrontpageSummary }
-          : {}),
-        dueDate: new Date(dueDate).toISOString(),
-      },
-    });
-  };
-
-  const isValid = title.trim().length > 0 && hasContent(body);
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Create news item</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 pt-1">
-          <div>
-            <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
-              Title <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter a title"
-              className="w-full rounded-[6px] border border-card bg-surface px-3 py-2 text-[0.8125rem] text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-action"
-              required
-              autoFocus
-            />
-          </div>
-
-          <div>
-            <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
-              Content <span className="text-red-500">*</span>
-            </label>
-            <ContentEditor
-              value={body}
-              onChange={setBody}
-              label="News content"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
-              Front page summary
-            </label>
-            <textarea
-              value={frontpageSummary}
-              onChange={(e) => setFrontpageSummary(e.target.value)}
-              placeholder="Optional summary shown for highlighted items on the front page…"
-              rows={3}
-              className="w-full rounded-[6px] border border-card bg-surface px-3 py-2 text-[0.8125rem] text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-action resize-y"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
-              Relevant until
-            </label>
-            <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="w-full rounded-[6px] border border-card bg-surface px-3 py-2 text-[0.8125rem] text-primary focus:outline-none focus:ring-2 focus:ring-action"
-            />
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={createNews.isPending}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!isValid || createNews.isPending}>
-              {createNews.isPending ? "Creating…" : "Create"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ── Edit modal ────────────────────────────────────────────────────────────────
-
-function EditNewsModal({ item, onClose }) {
-  const [imageUploading, setImageUploading] = useState(false);
-  const initialDueDate = item.dueDate ? item.dueDate.slice(0, 10) : "";
-  const [title, setTitle] = useState(item.title ?? "");
-  const [body, setBody] = useState(item.body ?? "");
-  const [frontpageSummary, setFrontpageSummary] = useState(
-    item.frontpageSummary ?? "",
-  );
-  const [dueDate, setDueDate] = useState(initialDueDate);
-
-  useEffect(() => {
-    setTitle(item.title ?? "");
-    setBody(item.body ?? "");
-    setFrontpageSummary(item.frontpageSummary ?? "");
-    setDueDate(item.dueDate ? item.dueDate.slice(0, 10) : "");
-  }, [item]);
-
-  const updateNews = useUpdateNews();
-  const { trackEvent } = useRybbit();
-  const submit = useMutationToast(updateNews, {
-    invalidateKeys: [
-      ["news", "list"],
-      ["news", "relevant"],
-      ["news", "details", item.id],
-    ],
-    successMessage: "News item updated",
-    errorMessage: "Failed to update news item",
-    onSuccess: () => {
-      trackEvent("news:update:submitted", { news_id: item.id });
-      onClose();
-    },
-  });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!title.trim() || !hasContent(body)) return;
-    const trimmedFrontpageSummary = frontpageSummary.trim();
-    if (imageUploading) return;
-    submit({
-      id: item.id,
-      payload: {
-        assetIds: contentAssetIds(body),
-        title: title.trim(),
-        body: body.trim(),
-        frontpageSummary: trimmedFrontpageSummary || null,
-        dueDate: new Date(dueDate).toISOString(),
-      },
-    });
-  };
-
-  const isValid = title.trim().length > 0 && hasContent(body);
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Edit news item</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 pt-1">
-          <div>
-            <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
-              Title <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter a title"
-              className="w-full rounded-[6px] border border-card bg-surface px-3 py-2 text-[0.8125rem] text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-action"
-              required
-              autoFocus
-            />
-          </div>
-
-          <div>
-            <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
-              Content <span className="text-red-500">*</span>
-            </label>
-            <ContentEditor
-              ownerId={item.id}
-              ownerType="News"
-              onBusyChange={setImageUploading}
-              value={body}
-              onChange={setBody}
-              label="News content"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
-              Front page summary
-            </label>
-            <textarea
-              value={frontpageSummary}
-              onChange={(e) => setFrontpageSummary(e.target.value)}
-              placeholder="Optional summary shown for highlighted items on the front page…"
-              rows={3}
-              className="w-full rounded-[6px] border border-card bg-surface px-3 py-2 text-[0.8125rem] text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-action resize-y"
-            />
-          </div>
-
-          <div>
-            <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
-              Relevant until
-            </label>
-            <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="w-full rounded-[6px] border border-card bg-surface px-3 py-2 text-[0.8125rem] text-primary focus:outline-none focus:ring-2 focus:ring-action"
-            />
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={updateNews.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={!isValid || updateNews.isPending || imageUploading}
-            >
-              {updateNews.isPending ? "Saving…" : "Save changes"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 // ── News item row ─────────────────────────────────────────────────────────────
 
@@ -364,6 +95,11 @@ function NewsRow({ item, onDeleted, onEdit }) {
           >
             {item.title}
           </a>
+          <Badge
+            variant={item.status === "Published" ? "soft-success" : "outline"}
+          >
+            {item.status}
+          </Badge>
           {item.isHighlighted && (
             <span className="inline-flex items-center h-[18px] px-1.5 rounded-[4px] bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-mono text-[0.625rem] tracking-[0.04em]">
               highlighted
@@ -387,9 +123,10 @@ function NewsRow({ item, onDeleted, onEdit }) {
         </div>
       </div>
 
+      <ContentPublicationButton item={item} />
       {(allowsContentAction(item, "PATCH") ||
         allowsContentAction(item, "DELETE")) && (
-        <div className="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+        <div className="flex-shrink-0 flex items-center gap-1">
           {allowsContentAction(item, "PATCH") && (
             <button
               aria-label={
@@ -474,8 +211,7 @@ function NewsListSkeleton() {
 
 export default function NewsPage() {
   const { setActions } = useTopBarActions();
-  const [showCreate, setShowCreate] = useState(false);
-  const [editTarget, setEditTarget] = useState(null);
+  const navigate = useNavigate();
 
   const { data, isFetched } = useNews();
   const canCreate = allowsContentAction(data, "POST");
@@ -490,7 +226,7 @@ export default function NewsPage() {
         trackName="News-CreateClicked"
         rybbitEvent={{ name: "news:create:opened" }}
         size="sm"
-        onClick={() => setShowCreate(true)}
+        onClick={() => navigate("/news/create")}
       >
         <Plus size={14} className="mr-1" />
         New item
@@ -509,13 +245,6 @@ export default function NewsPage() {
 
   return (
     <Page title="News">
-      {showCreate && canCreate && (
-        <CreateNewsModal onClose={() => setShowCreate(false)} />
-      )}
-      {allowsContentAction(editTarget, "PATCH") && (
-        <EditNewsModal item={editTarget} onClose={() => setEditTarget(null)} />
-      )}
-
       <InfoAlert className="mb-4 animate-fade-up animate-stagger-1">
         <p className="font-semibold mb-1">Platform news</p>
         <p>
@@ -540,7 +269,7 @@ export default function NewsPage() {
               key={item.id}
               item={item}
               onDeleted={() => {}}
-              onEdit={setEditTarget}
+              onEdit={(item) => navigate(`/news/edit/${item.id}`)}
             />
           ))}
         </div>

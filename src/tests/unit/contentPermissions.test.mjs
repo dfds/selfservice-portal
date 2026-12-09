@@ -7,6 +7,8 @@ import * as richText from "../../src/components/ContentEditor/content.ts";
 
 let data;
 let ceMode = false;
+let routeId = "one";
+let submitted;
 const noop = () => {};
 const react = {
   createElement: (type, props, ...children) => ({
@@ -29,18 +31,25 @@ const stubs = new Proxy(
   {
     get: (_, name) => {
       if (
-        ["useNews", "useEvents", "useReleaseNotes", "useReleaseNote"].includes(
-          name,
-        )
+        [
+          "useNews",
+          "useEvents",
+          "useReleaseNotes",
+          "useReleaseNote",
+          "useEditorResource",
+        ].includes(name)
       )
         return () => ({ data, isFetched: true, isPending: false });
       if (name === "intlFormatDistance" || name === "formatEventDateTime")
         return () => "date";
       if (name === "useRybbit") return () => ({ trackEvent: noop });
       if (name === "useTopBarActions") return () => ({ setActions: noop });
-      if (name === "useNavigate" || name === "useMutationToast")
-        return () => noop;
-      if (name === "useParams") return () => ({ id: "one" });
+      if (name === "useNavigate") return () => noop;
+      if (name === "useMutationToast")
+        return () => (payload) => {
+          submitted = payload;
+        };
+      if (name === "useParams") return () => ({ id: routeId });
       if (String(name).startsWith("use")) return () => ({});
       return String(name);
     },
@@ -78,15 +87,28 @@ async function load(path, extra = "") {
 const { NewsRow } = await load("news/index.jsx", "\nexport { NewsRow };\n");
 const { default: EventRecord } = await load("events/eventRecord.jsx");
 const { default: Manage } = await load("release-notes/manage.tsx");
-const { default: Create } = await load("release-notes/create.tsx");
-const { default: Edit } = await load("release-notes/edit.tsx");
+const { default: SharedEditor } = await load(
+  "../components/ContentEditor/ContentEditorPage.tsx",
+);
+const Create = () => {
+  routeId = undefined;
+  return SharedEditor({ type: "ReleaseNote" });
+};
+const Edit = () => {
+  routeId = "one";
+  return SharedEditor({ type: "ReleaseNote" });
+};
 const { default: Releases } = await load("release-notes/index.jsx");
+const { default: PublicationButton } = await load(
+  "../components/ContentEditor/ContentPublicationButton.tsx",
+);
 const resource = (allow) => ({
   _links: { self: { href: "https://api/content/one", allow } },
 });
 const item = (allow) => ({
   ...resource(allow),
   id: "one",
+  type: "ReleaseNote",
   title: "Title",
   content: "{}",
   releaseDate: "2026-06-15",
@@ -103,6 +125,40 @@ const labels = (tree) =>
     .map((node) => node.props["aria-label"] ?? node.props.trackName)
     .filter(Boolean);
 
+test("publication controls require PATCH and send only the new status", () => {
+  for (const status of ["Draft", "Published"]) {
+    assert.equal(
+      PublicationButton({ item: { ...item(["GET"]), status } }),
+      null,
+    );
+    assert.equal(
+      PublicationButton({ item: { ...item(["GET", "DELETE"]), status } }),
+      null,
+    );
+    submitted = undefined;
+    const button = PublicationButton({
+      item: { ...item(["GET", "PATCH"]), status },
+    });
+    const action = status === "Draft" ? "Publish" : "Unpublish";
+    assert.equal(button.props["aria-label"], `${action} "Title"`);
+    let prevented = false;
+    let stopped = false;
+    button.props.onClick({
+      preventDefault: () => {
+        prevented = true;
+      },
+      stopPropagation: () => {
+        stopped = true;
+      },
+    });
+    assert.ok(prevented && stopped);
+    assert.deepEqual(submitted, {
+      id: "one",
+      payload: { status: status === "Draft" ? "Published" : "Draft" },
+    });
+  }
+});
+
 for (const allow of [
   ["GET"],
   ["GET", "PATCH"],
@@ -110,8 +166,24 @@ for (const allow of [
   ["GET", "PATCH", "DELETE"],
 ]) {
   test(`content row buttons respect independent API permissions: ${allow}`, () => {
-    const news = labels(NewsRow({ item: item(allow) }));
-    const events = labels(EventRecord({ event: item(allow) }));
+    const newsTree = NewsRow({ item: item(allow) });
+    const eventTree = EventRecord({ event: item(allow) });
+    const news = labels(newsTree);
+    const events = labels(eventTree);
+    for (const tree of [newsTree, eventTree]) {
+      assert.equal(
+        nodes(tree).some((node) =>
+          /(?:^|\s)opacity-0(?:\s|$)/.test(node.props.className ?? ""),
+        ),
+        false,
+        "row actions are visible without hovering",
+      );
+    }
+    assert.equal(
+      events.some((label) => /highlight/i.test(label)),
+      false,
+      "Events do not have a highlight action",
+    );
     for (const row of [news, events]) {
       assert.equal(
         row.some((label) => label.startsWith("Edit")),
@@ -128,6 +200,11 @@ for (const allow of [
     );
     data = { ...resource(["GET"]), items: [item(allow)] };
     const management = labels(Manage());
+    assert.equal(
+      management.some((label) => /highlight/i.test(label)),
+      false,
+      "Release Notes do not have a highlight action",
+    );
     assert.equal(
       management.includes("ReleaseNote-ToggleActiveButtonClicked"),
       allow.includes("PATCH"),
@@ -151,7 +228,7 @@ test("missing links deny content actions even in CE mode", () => {
   data = { items: [noLinks] };
   assert.deepEqual(labels(Manage()), []);
   assert.equal(
-    nodes(Create()).some((node) => node.type === "Editor"),
+    nodes(Create()).some((node) => node.type?.name === "ContentForm"),
     false,
   );
   ceMode = false;
@@ -169,7 +246,7 @@ test("release-note creation and direct edit routes use collection/item permissio
       allow.includes("POST"),
     );
     assert.equal(
-      nodes(Create()).some((node) => node.type === "Editor"),
+      nodes(Create()).some((node) => node.type?.name === "ContentForm"),
       allow.includes("POST"),
     );
   }
