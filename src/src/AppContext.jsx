@@ -9,6 +9,7 @@ import { useSelector } from "react-redux";
 import {
   useUpdateMyPersonalInformation,
   useMe,
+  useMyUserSettings,
   useRegisterMyVisit,
 } from "./state/remote/queries/me";
 import { useQueryClient } from "@tanstack/react-query";
@@ -75,7 +76,7 @@ function AppProvider({ children }) {
   const [topics, setTopics] = useState([]);
   const [schemas, setSchemas] = useState([]);
   const [myProfile, setMyProfile] = useState([]);
-  const [myUserSettings, setMyUserSettings] = useState([]);
+  const { data: myUserSettings } = useMyUserSettings();
   const [myCapabilities, setMyCapabilities] = useState([]);
   const { data: me, isFetched: isMeFetched } = useMe();
   const { isCloudEngineerEnabled } = useContext(PreAppContext);
@@ -125,7 +126,6 @@ function AppProvider({ children }) {
   useEffect(() => {
     if (me != null) {
       setMyProfile(me);
-      setMyUserSettings(me?.personalInformation?.userSettings);
     }
   }, [isMeFetched]);
 
@@ -245,15 +245,10 @@ function AppProvider({ children }) {
   }
 
   async function toggleReleaseNoteIsActive(note) {
-    var link = note._links?.toggleIsActive?.href;
-    if (!link) {
-      console.error("No link found for toggling release note activity");
-      return;
-    }
-
     toggleNoteActivity.mutate(
       {
-        href: link,
+        id: note.id,
+        isActive: !note.isActive,
       },
       {
         onSuccess: () => {
@@ -264,29 +259,33 @@ function AppProvider({ children }) {
   }
 
   function toggleShowOnlyMyCapabilities() {
+    if (!myUserSettings) return;
+    const newValue = !showOnlyMyCapabilities;
     updateUserSettings(
       {
         ...myUserSettings,
-        showOnlyMyCapabilities: !showOnlyMyCapabilities,
+        showOnlyMyCapabilities: newValue,
       },
       {
         onSuccess: () => {
-          setShowOnlyMyCapabilities((prev) => !prev);
+          setShowOnlyMyCapabilities(newValue);
         },
       },
     );
   }
 
   function toggleShowDeletedCapabilities() {
+    if (!myUserSettings) return;
+    const newValue = !showDeletedCapabilities;
     updateUserSettings(
       {
         ...myUserSettings,
-        showDeletedCapabilities: !showDeletedCapabilities,
+        showDeletedCapabilities: newValue,
       },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: ["capabilities", "list"] });
-          setShowDeletedCapabilities((prev) => !prev);
+          setShowDeletedCapabilities(newValue);
         },
       },
     );

@@ -12,7 +12,7 @@ import RecordingsSection from "./RecordingsSection";
 import EventSignupModal from "./EventSignupModal";
 
 export default function EventsPage() {
-  const [isSignedUp, setIsSignedUp] = useState(true);
+  const [isSignedUp, setIsSignedUp] = useState(false);
   const { myUserSettings } = useContext(AppContext);
   const { isCloudEngineerEnabled } = useContext(PreAppContext);
   const [isLoading, setIsLoading] = useState(true);
@@ -22,24 +22,27 @@ export default function EventsPage() {
 
   useEffect(() => {
     if (myUserSettings) {
-      const signedUpForEvents = myUserSettings?.signedUpForDemos === true;
+      const signedUpForEvents = myUserSettings.signedUpForEvents === true;
       setIsSignedUp(signedUpForEvents);
       setIsLoading(false);
     }
   }, [myUserSettings]);
 
   const toggleSignedUpForEvents = () => {
+    if (!myUserSettings || isLoading) return;
     const newValue = !isSignedUp;
     setIsLoading(true);
-    myUserSettings.signedUpForDemos = newValue;
     updateUserSettings(
       {
         ...myUserSettings,
-        signedUpForDemos: newValue,
+        signedUpForEvents: newValue,
       },
       {
         onSuccess: () => {
           setIsSignedUp(newValue);
+          setIsLoading(false);
+        },
+        onError: () => {
           setIsLoading(false);
         },
       },

@@ -90,6 +90,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     if (!tooltip || !showTooltip) {
       return (
         <button
+          type="button"
           className={`tiptap-button ${className}`.trim()}
           ref={ref}
           aria-label={ariaLabel}
@@ -103,6 +104,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <Tooltip delay={200}>
         <TooltipTrigger
+          type="button"
           className={`tiptap-button ${className}`.trim()}
           ref={ref}
           aria-label={ariaLabel}

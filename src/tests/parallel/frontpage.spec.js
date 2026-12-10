@@ -1,5 +1,5 @@
 // @ts-check
-const { test, expect } = require("@playwright/test");
+import { test, expect } from "@playwright/test";
 
 test("hello-text", async ({ page }) => {
   await page.goto("http://localhost:3001/");
