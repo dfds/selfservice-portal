@@ -126,6 +126,11 @@ interface SsuLinkQueryConfig<TDef, TData = any, TSelected = TData> {
   authMode?: AuthMode;
   select?: (data: TData) => TSelected;
   staleTime?: number;
+  /** A function receives the last unselected response, undefined before the first. */
+  refetchInterval?:
+    | number
+    | false
+    | ((data: TData | undefined) => number | false);
 }
 
 export function createSsuLinkQuery<TDef, TData = any, TSelected = TData>(
@@ -149,6 +154,17 @@ export function createSsuLinkQuery<TDef, TData = any, TSelected = TData>(
       enabled: !!href,
       ...(config.select && { select: config.select }),
       ...(config.staleTime !== undefined && { staleTime: config.staleTime }),
+      ...(config.refetchInterval !== undefined && {
+        refetchInterval:
+          typeof config.refetchInterval === "function"
+            ? (query) =>
+                (
+                  config.refetchInterval as (
+                    data: TData | undefined,
+                  ) => number | false
+                )(query.state.data)
+            : config.refetchInterval,
+      }),
     });
   };
 }

@@ -5,7 +5,7 @@ import { queryClient } from "@/state/remote/client";
 interface MutationToastOptions<TResponse> {
   invalidateKeys?: QueryKey[];
   successMessage: string | ((data: TResponse) => string);
-  errorMessage: string;
+  errorMessage: string | ((error: unknown) => string | null);
   onSuccess?: (data: TResponse) => void;
   onError?: (error: unknown) => void;
 }
@@ -30,7 +30,11 @@ export function useMutationToast<TPayload, TResponse = unknown>(
         options.onSuccess?.(data);
       },
       onError: (error) => {
-        toast.error(options.errorMessage);
+        const message =
+          typeof options.errorMessage === "function"
+            ? options.errorMessage(error)
+            : options.errorMessage;
+        if (message !== null) toast.error(message);
         options.onError?.(error);
       },
     });
