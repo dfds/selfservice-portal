@@ -2,7 +2,7 @@ export type ContentType = "News" | "Event" | "ReleaseNote";
 export interface ContentAttachment {
   id?: string;
   url: string;
-  attachmentType: "Document" | "Recording" | "Image" | "Other";
+  type: "Document" | "Recording" | "Image" | "Other";
   description?: string | null;
 }
 export interface ContentResource {
@@ -55,6 +55,7 @@ export function contentPayload(type: ContentType, input: any, create = false) {
     "frontpageSummary",
     "isHighlighted",
     "status",
+    "assetIds",
   ]) {
     if (input[field] !== undefined) payload[field] = input[field];
   }
@@ -76,7 +77,7 @@ export function contentPayload(type: ContentType, input: any, create = false) {
     payload.attachments = input.attachments.map((a: any) => ({
       ...(a.id ? { id: a.id } : {}),
       url: a.url,
-      attachmentType: a.attachmentType ?? a.type,
+      type: a.type,
       ...(a.description !== undefined ? { description: a.description } : {}),
     }));
   }
@@ -98,10 +99,6 @@ export function eventView(item: ContentItem) {
     ...item,
     description: item.content,
     eventDate: item.date,
-    attachments: item.attachments.map((a) => ({
-      ...a,
-      type: a.attachmentType,
-    })),
   };
 }
 export function releaseNoteView(item: ContentItem) {

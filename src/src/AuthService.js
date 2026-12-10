@@ -49,6 +49,7 @@ export function callApiMultipart(
   accessToken,
   formData,
   isCloudEngineerEnabled = false,
+  signal,
 ) {
   const headers = new Headers();
   headers.append("Authorization", `Bearer ${accessToken}`);
@@ -63,6 +64,7 @@ export function callApiMultipart(
     headers,
     mode: "cors",
     body: formData,
+    signal,
   });
 }
 

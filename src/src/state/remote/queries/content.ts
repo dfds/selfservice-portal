@@ -2,7 +2,30 @@ import { useContext } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import PreAppContext from "@/preAppContext";
 import { ssuRequest } from "../query";
-import type { ContentItem } from "./contentModel";
+import type { ContentItem, ContentList, ContentType } from "./contentModel";
+import { createSsuParamQuery } from "../queryFactory";
+
+export const useEditorResource = createSsuParamQuery<
+  { type: ContentType; id?: string },
+  ContentItem | ContentList
+>({
+  queryKey: ({ type, id }) => ["content", "editor", type, id ?? "create"],
+  urlSegments: ({ type, id }) =>
+    id ? ["content", id] : [`content?type=${type}`],
+});
+
+type EditorInput = { payload: Record<string, unknown> };
+export const useCreateContent = createContentMutation<EditorInput>({
+  method: "POST",
+  payload: ({ payload }) => payload,
+});
+export const useUpdateContent = createContentMutation<
+  EditorInput & { id: string }
+>({
+  method: "PATCH",
+  id: ({ id }) => id,
+  payload: ({ payload }) => payload,
+});
 
 export function useHighlightedContent() {
   const { isCloudEngineerEnabled } = useContext(PreAppContext);

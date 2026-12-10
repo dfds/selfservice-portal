@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import Page from "@/components/Page";
 import "./style.scss";
 
-import { Editor, EditorMode } from "./editor/editor";
+import { Editor } from "./editor/editor";
 import { useReleaseNote } from "@/state/remote/queries/releaseNotes";
 import { useParams } from "react-router-dom";
 
@@ -24,9 +24,7 @@ export function ReleaseNotesView() {
 
   return (
     <Page title="">
-      {contentReady && (
-        <Editor defaultContent={content} mode={EditorMode.View} doc={doc} />
-      )}
+      {contentReady && <Editor defaultContent={content} doc={doc} />}
     </Page>
   );
 }

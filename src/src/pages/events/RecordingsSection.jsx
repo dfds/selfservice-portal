@@ -8,72 +8,36 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useEvents } from "@/state/remote/queries/events";
-import { useTopBarActions } from "@/components/TopBar/TopBarActionsContext";
-import { TrackedButton } from "@/components/Tracking";
 import AppContext from "@/AppContext";
 import { allowsContentAction } from "@/state/remote/queries/contentModel";
 import EventRecord from "./eventRecord";
-import EventRegisterModal from "./EventRegisterModal";
-import EventEditModal from "./EventEditModal";
+import { useNavigate } from "react-router-dom";
 
 export default function RecordingsSection() {
-  const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const navigate = useNavigate();
   const { removeEvent } = useContext(AppContext);
-  const { setActions } = useTopBarActions();
   const [events, setEvents] = useState([]);
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [editEvent, setEditEvent] = useState(null);
 
   const { isFetched: isFetchedEvents, data: eventsData } = useEvents();
-  const canCreate = allowsContentAction(eventsData, "POST");
 
   useEffect(() => {
     if (eventsData) {
-      const sorted = [...eventsData.items].sort(
-        (a, b) => new Date(b.eventDate) - new Date(a.eventDate),
-      );
+      const sorted = eventsData.items
+        .filter(
+          (event) =>
+            event.status === "Published" ||
+            allowsContentAction(event, "PATCH") ||
+            allowsContentAction(event, "DELETE"),
+        )
+        .sort((a, b) => new Date(b.eventDate) - new Date(a.eventDate));
       setEvents(sorted);
     }
   }, [isFetchedEvents, eventsData]);
 
-  useEffect(() => {
-    if (!canCreate) {
-      setActions(null);
-      return;
-    }
-    setActions(
-      <TrackedButton
-        trackName="RegisterEvent"
-        rybbitEvent={{ name: "event:registration:submitted" }}
-        size="sm"
-        onClick={() => setShowRegisterModal(true)}
-      >
-        Register Event
-      </TrackedButton>,
-    );
-    return () => setActions(null);
-  }, [canCreate]);
-
   return (
     <>
-      {showRegisterModal && canCreate && (
-        <EventRegisterModal
-          isOpen={showRegisterModal}
-          onClose={() => setShowRegisterModal(false)}
-        />
-      )}
-      {showEditModal && allowsContentAction(editEvent, "PATCH") && (
-        <EventEditModal
-          isOpen={showEditModal}
-          event={editEvent}
-          onClose={() => {
-            setShowEditModal(false);
-            setEditEvent(null);
-          }}
-        />
-      )}
       {showDeleteModal && (
         <Dialog
           open={showDeleteModal}
@@ -124,8 +88,7 @@ export default function RecordingsSection() {
                 setShowDeleteModal(true);
               }}
               onEditClick={() => {
-                setEditEvent(event);
-                setShowEditModal(true);
+                navigate(`/events/edit/${event.id}`);
               }}
             />
           ))}

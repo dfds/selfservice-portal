@@ -44,7 +44,7 @@ const react =
   url(`export const { useState, useEffect, useContext } = globalThis.__eventHooks;
   export default { createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }), Fragment: 'fragment' };`);
 const placeholder = url(
-  "export default 'component'; export const SkeletonDemoAction = 'skeleton'; export const CheckCircle = 'check'; export const InfoAlert = 'alert'; export const TrackedButton = 'button';",
+  "export default 'component'; export const SkeletonDemoAction = 'skeleton'; export const CheckCircle = 'check'; export const Plus = 'plus'; export const useNavigate = () => () => {}; export const useEvents = () => ({data:{}}); export const allowsContentAction = () => false; export const InfoAlert = 'alert'; export const TrackedButton = 'button';",
 );
 const me = url(
   "export const useUpdateUserSettingsInformation = () => ({ mutate: globalThis.__eventHooks.mutate });",

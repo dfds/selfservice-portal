@@ -38,6 +38,8 @@ import EventsPage from "./pages/events";
 import EventView from "./pages/events/view";
 import NewsPage from "./pages/news";
 import NewsView from "./pages/news/view";
+import NewsEditorPage from "./pages/news/edit";
+import EventEditorPage from "./pages/events/edit";
 import CompliancePage from "./pages/compliance";
 import CostCentreComplianceDetailPage from "./pages/compliance/cost-centre-detail";
 import RequirementsCompliancePage from "./pages/compliance/requirements";
@@ -332,8 +334,12 @@ const router = createBrowserRouter(
       <Route path="capabilities/:id" element={<CapabilityDetailsPage />} />
       <Route path="events" element={<EventsPage />} />
       <Route path="events/v/:id" element={<EventView />} />
+      <Route path="events/create" element={<EventEditorPage />} />
+      <Route path="events/edit/:id" element={<EventEditorPage />} />
       <Route path="news" element={<NewsPage />} />
       <Route path="news/v/:id" element={<NewsView />} />
+      <Route path="news/create" element={<NewsEditorPage />} />
+      <Route path="news/edit/:id" element={<NewsEditorPage />} />
       <Route path="compliance" element={<CompliancePage />} />
       <Route
         path="compliance/cost-centres/:id"
