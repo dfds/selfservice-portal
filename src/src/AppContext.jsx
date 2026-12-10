@@ -15,15 +15,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreateEcrRepository } from "./state/remote/queries/ecr";
 import { checkIfCloudEngineer } from "@/lib/roleUtils";
-import {
-  useRegisterEvent,
-  useDeleteEvent,
-  useUpdateEvent,
-} from "@/state/remote/queries/events";
-import {
-  useCreateReleaseNote,
-  useToggleNoteActivity,
-} from "@/state/remote/queries/releaseNotes";
+import { useDeleteEvent } from "@/state/remote/queries/events";
 import { useUpdateUserSettingsInformation } from "@/state/remote/queries/me";
 import { sleep } from "./Utils";
 import { useToast } from "@/context/ToastContext";
@@ -110,11 +102,7 @@ function AppProvider({ children }) {
 
   const capabilityAdd = useCapabilityAdd();
   const createEcrRepository = useCreateEcrRepository();
-  const createReleaseNote = useCreateReleaseNote();
-  const toggleNoteActivity = useToggleNoteActivity();
-  const registerEvent = useRegisterEvent();
   const deleteEvent = useDeleteEvent();
-  const updateEvent = useUpdateEvent();
   const reloadUser = () => {
     queryClient.invalidateQueries({ queryKey: ["me"] });
   };
@@ -184,37 +172,6 @@ function AppProvider({ children }) {
     );
   }
 
-  async function addNewReleaseNote(data) {
-    createReleaseNote.mutate(
-      {
-        payload: {
-          title: data.title,
-          content: data.content,
-          releaseDate: data.releaseDate,
-        },
-      },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["releasenotes", "list"] });
-          toast.success("Release note draft created");
-        },
-        onError: () => toast.error("Could not create release note"),
-      },
-    );
-  }
-
-  async function addNewEvent(payload) {
-    registerEvent.mutate(payload, {
-      onSuccess: async () => {
-        await sleep(200).then(() => {
-          queryClient.invalidateQueries({ queryKey: ["events"] });
-          toast.success("Event registered. DFDS management thanks you");
-        });
-      },
-      onError: () => toast.error("Could not register event"),
-    });
-  }
-
   async function removeEvent(id) {
     deleteEvent.mutate(
       {
@@ -228,32 +185,6 @@ function AppProvider({ children }) {
           });
         },
         onError: () => toast.error("Could not delete event"),
-      },
-    );
-  }
-
-  async function editEvent(payload) {
-    updateEvent.mutate(payload, {
-      onSuccess: async () => {
-        await sleep(200).then(() => {
-          queryClient.invalidateQueries({ queryKey: ["events"] });
-          toast.success("Event updated.");
-        });
-      },
-      onError: () => toast.error("Could not update event"),
-    });
-  }
-
-  async function toggleReleaseNoteIsActive(note) {
-    toggleNoteActivity.mutate(
-      {
-        id: note.id,
-        isActive: !note.isActive,
-      },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["releasenotes", "list"] });
-        },
       },
     );
   }
@@ -327,8 +258,6 @@ function AppProvider({ children }) {
     reloadUser,
     reloadSelfAssessments,
     addNewRepository,
-    addNewReleaseNote,
-    toggleReleaseNoteIsActive,
     isAllWithValues,
     getValidationError,
     checkIfCloudEngineer,
@@ -340,9 +269,7 @@ function AppProvider({ children }) {
     showDeletedCapabilities,
     setShowDeletedCapabilities,
     toggleShowDeletedCapabilities,
-    addNewEvent,
     removeEvent,
-    editEvent,
   };
 
   return <AppContext.Provider value={state}>{children}</AppContext.Provider>;

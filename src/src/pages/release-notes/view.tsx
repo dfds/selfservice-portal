@@ -1,32 +1,23 @@
-import React, { useState, useEffect } from "react";
-import Page from "@/components/Page";
-import "./style.scss";
-
-import { Editor } from "./editor/editor";
-import { useReleaseNote } from "@/state/remote/queries/releaseNotes";
+import React from "react";
 import { useParams } from "react-router-dom";
+import Page from "@/components/Page";
+import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
+import { PrivateAssetOwnerType } from "@/state/remote/queries/privateAssets";
+import { useReleaseNote } from "@/state/remote/queries/releaseNotes";
 
-export function ReleaseNotesView() {
+export default function ReleaseNotesView() {
   const { id } = useParams();
-  const { isFetched, data } = useReleaseNote(id);
-  const [content, setContent] = useState({});
-  const [doc, setDoc] = useState({});
-  const [contentReady, setContentReady] = useState(false);
-
-  useEffect(() => {
-    if (data != null) {
-      const parsed = JSON.parse(data.content);
-      setDoc(data);
-      setContent(parsed);
-      setContentReady(true);
-    }
-  }, [isFetched]);
-
+  const { data } = useReleaseNote(id);
   return (
     <Page title="">
-      {contentReady && <Editor defaultContent={content} doc={doc} />}
+      {data && (
+        <ContentEditor
+          ownerId={data.id}
+          ownerType={PrivateAssetOwnerType.ReleaseNote}
+          value={data.content}
+          readOnly
+        />
+      )}
     </Page>
   );
 }
-
-export default ReleaseNotesView;

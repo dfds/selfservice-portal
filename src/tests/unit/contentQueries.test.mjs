@@ -96,18 +96,29 @@ test("content list projections retain collection and per-item permission links",
 });
 
 test("create, edit, delete, highlight and publication use canonical routes, methods and fields", async () => {
-  const created = await news.useCreateNews().mutationFn({
-    payload: { title: "News", body: "Body", dueDate: "2026-06-15" },
+  const created = await content.useCreateContent().mutationFn({
+    payload: {
+      type: "News",
+      title: "News",
+      content: "Body",
+      date: "2026-06-15T00:00:00Z",
+      status: "Draft",
+    },
   });
   assert.equal(created.method, "POST");
   assert.deepEqual(created.urlSegments, ["content"]);
   assert.equal(created.payload.type, "News");
-  const edited = await events
-    .useUpdateEvent()
-    .mutationFn({ id: "id", title: "Event", description: "Body" });
+  const edited = await content.useUpdateContent().mutationFn({
+    id: "id",
+    payload: { title: "Event", content: "Body", status: "Draft" },
+  });
   assert.equal(edited.method, "PATCH");
   assert.deepEqual(edited.urlSegments, ["content", "id"]);
-  assert.deepEqual(edited.payload, { title: "Event", content: "Body" });
+  assert.deepEqual(edited.payload, {
+    title: "Event",
+    content: "Body",
+    status: "Draft",
+  });
   const removed = await notes.useDeleteReleaseNote().mutationFn({ id: "id" });
   assert.equal(removed.method, "DELETE");
   assert.deepEqual(removed.urlSegments, ["content", "id"]);
@@ -116,13 +127,13 @@ test("create, edit, delete, highlight and publication use canonical routes, meth
     .mutationFn({ id: "id", isHighlighted: false });
   assert.equal(highlighted.method, "PATCH");
   assert.deepEqual(highlighted.payload, { isHighlighted: false });
-  const published = await notes
-    .useToggleReleaseNoteActive()
-    .mutationFn({ id: "id", isActive: true });
+  const published = await content
+    .useUpdateContent()
+    .mutationFn({ id: "id", payload: { status: "Published" } });
   assert.deepEqual(published.payload, { status: "Published" });
 });
 test("content mutations invalidate all affected feeds but not unrelated data", () => {
-  const { predicate } = news.useCreateNews().onSuccess();
+  const { predicate } = content.useCreateContent().onSuccess();
   for (const key of [
     "news",
     "events",

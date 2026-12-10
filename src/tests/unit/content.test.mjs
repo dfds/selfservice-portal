@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  contentPayload,
   newsView,
   eventView,
   releaseNoteView,
@@ -58,67 +57,6 @@ test("view models preserve API permission links", () => {
   }
 });
 
-test("creates published news using only writable Content fields and an offset-bearing date", () => {
-  assert.deepEqual(
-    contentPayload(
-      "News",
-      { title: "Title", body: "Body", dueDate: "2026-06-15", id: "ignored" },
-      true,
-    ),
-    {
-      type: "News",
-      title: "Title",
-      content: "Body",
-      date: "2026-06-15T00:00:00.000Z",
-      status: "Published",
-    },
-  );
-});
-test("release note edits preserve publication and omitted relationships", () => {
-  assert.deepEqual(
-    contentPayload("ReleaseNote", {
-      title: "Title",
-      content: "Body",
-      releaseDate: "2026-06-15",
-      isActive: false,
-    }),
-    { title: "Title", content: "Body", date: "2026-06-15T00:00:00.000Z" },
-  );
-  assert.equal(
-    contentPayload(
-      "ReleaseNote",
-      { title: "Title", content: "Body", releaseDate: "2026-06-15" },
-      true,
-    ).status,
-    "Draft",
-  );
-});
-test("event attachments exclude server metadata and category", () => {
-  const payload = contentPayload("Event", {
-    description: "Body",
-    eventDate: "2026-06-15T14:00:00Z",
-    type: "Demo",
-    attachments: [
-      {
-        id: "a",
-        url: "https://example.com",
-        type: "Recording",
-        description: "Video",
-        createdAt: "ignored",
-      },
-    ],
-  });
-  assert.equal(payload.content, "Body");
-  assert.equal(payload.type, undefined);
-  assert.deepEqual(payload.attachments, [
-    {
-      id: "a",
-      url: "https://example.com",
-      type: "Recording",
-      description: "Video",
-    },
-  ]);
-});
 test("projects current views without depending on removed API links", () => {
   assert.equal(newsView(item()).body, "Body");
   assert.equal(

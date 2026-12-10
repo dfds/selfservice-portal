@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contentPayload } from "../../src/state/remote/queries/contentModel.ts";
+import { initialEditorState, editorPayload } from "../helpers/editorState.mjs";
 import {
   parseContent,
   contentText,
@@ -42,14 +42,12 @@ test("empty documents are invalid but image-only documents are valid", () => {
     true,
   );
 });
-test("all content types send structured content as a string through the existing API adapters", () => {
+test("all content types send structured content as a string through the shared editor", () => {
   const serialized = JSON.stringify(parseContent("First line\nSecond line"));
-  for (const [type, field] of [
-    ["News", "body"],
-    ["Event", "description"],
-    ["ReleaseNote", "content"],
-  ]) {
-    const payload = contentPayload(type, { [field]: serialized });
+  for (const type of ["News", "Event", "ReleaseNote"]) {
+    const state = initialEditorState(type);
+    state.content = serialized;
+    const payload = editorPayload(type, state);
     assert.equal(typeof payload.content, "string");
     assert.deepEqual(parseContent(payload.content), parseContent(serialized));
   }

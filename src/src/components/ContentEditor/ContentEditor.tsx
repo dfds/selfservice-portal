@@ -19,64 +19,64 @@ import { Superscript } from "@tiptap/extension-superscript";
 import { Underline } from "@tiptap/extension-underline";
 
 // --- Custom Extensions ---
-import { Link } from "@/pages/release-notes/editor/tiptap/components/tiptap-extension/link-extension";
-import { Selection } from "@/pages/release-notes/editor/tiptap/components/tiptap-extension/selection-extension";
-import { TrailingNode } from "@/pages/release-notes/editor/tiptap/components/tiptap-extension/trailing-node-extension";
+import { Link } from "@/components/ContentEditor/tiptap/components/tiptap-extension/link-extension";
+import { Selection } from "@/components/ContentEditor/tiptap/components/tiptap-extension/selection-extension";
+import { TrailingNode } from "@/components/ContentEditor/tiptap/components/tiptap-extension/trailing-node-extension";
 
 // --- UI Primitives ---
-import { Button } from "@/pages/release-notes/editor/tiptap/components/tiptap-ui-primitive/button";
-import { Spacer } from "@/pages/release-notes/editor/tiptap/components/tiptap-ui-primitive/spacer";
+import { Button } from "@/components/ContentEditor/tiptap/components/tiptap-ui-primitive/button";
+import { Spacer } from "@/components/ContentEditor/tiptap/components/tiptap-ui-primitive/spacer";
 import {
   Toolbar,
   ToolbarGroup,
   ToolbarSeparator,
-} from "@/pages/release-notes/editor/tiptap/components/tiptap-ui-primitive/toolbar";
+} from "@/components/ContentEditor/tiptap/components/tiptap-ui-primitive/toolbar";
 
 // --- Tiptap Node ---
-import "@/pages/release-notes/editor/tiptap/components/tiptap-node/code-block-node/code-block-node.scss";
-import "@/pages/release-notes/editor/tiptap/components/tiptap-node/list-node/list-node.scss";
-import "@/pages/release-notes/editor/tiptap/components/tiptap-node/image-node/image-node.scss";
-import "@/pages/release-notes/editor/tiptap/components/tiptap-node/paragraph-node/paragraph-node.scss";
+import "@/components/ContentEditor/tiptap/components/tiptap-node/code-block-node/code-block-node.scss";
+import "@/components/ContentEditor/tiptap/components/tiptap-node/list-node/list-node.scss";
+import "@/components/ContentEditor/tiptap/components/tiptap-node/image-node/image-node.scss";
+import "@/components/ContentEditor/tiptap/components/tiptap-node/paragraph-node/paragraph-node.scss";
 
 // --- Tiptap UI ---
-import { HeadingDropdownMenu } from "@/pages/release-notes/editor/tiptap/components/tiptap-ui/heading-dropdown-menu";
-import { SimpleTagDropdownMenu } from "@/pages/release-notes/editor/tiptap/components/tiptap-ui/simple-tag-dropdown-menu";
-import { ListDropdownMenu } from "@/pages/release-notes/editor/tiptap/components/tiptap-ui/list-dropdown-menu";
-import { BlockQuoteButton } from "@/pages/release-notes/editor/tiptap/components/tiptap-ui/blockquote-button";
-import { CodeBlockButton } from "@/pages/release-notes/editor/tiptap/components/tiptap-ui/code-block-button";
+import { HeadingDropdownMenu } from "@/components/ContentEditor/tiptap/components/tiptap-ui/heading-dropdown-menu";
+import { SimpleTagDropdownMenu } from "@/components/ContentEditor/tiptap/components/tiptap-ui/simple-tag-dropdown-menu";
+import { ListDropdownMenu } from "@/components/ContentEditor/tiptap/components/tiptap-ui/list-dropdown-menu";
+import { BlockQuoteButton } from "@/components/ContentEditor/tiptap/components/tiptap-ui/blockquote-button";
+import { CodeBlockButton } from "@/components/ContentEditor/tiptap/components/tiptap-ui/code-block-button";
 import {
   ColorHighlightPopover,
   ColorHighlightPopoverContent,
   ColorHighlightPopoverButton,
-} from "@/pages/release-notes/editor/tiptap/components/tiptap-ui/color-highlight-popover";
+} from "@/components/ContentEditor/tiptap/components/tiptap-ui/color-highlight-popover";
 import {
   LinkPopover,
   LinkContent,
   LinkButton,
-} from "@/pages/release-notes/editor/tiptap/components/tiptap-ui/link-popover";
-import { MarkButton } from "@/pages/release-notes/editor/tiptap/components/tiptap-ui/mark-button";
-import { TextAlignButton } from "@/pages/release-notes/editor/tiptap/components/tiptap-ui/text-align-button";
-import { UndoRedoButton } from "@/pages/release-notes/editor/tiptap/components/tiptap-ui/undo-redo-button";
+} from "@/components/ContentEditor/tiptap/components/tiptap-ui/link-popover";
+import { MarkButton } from "@/components/ContentEditor/tiptap/components/tiptap-ui/mark-button";
+import { TextAlignButton } from "@/components/ContentEditor/tiptap/components/tiptap-ui/text-align-button";
+import { UndoRedoButton } from "@/components/ContentEditor/tiptap/components/tiptap-ui/undo-redo-button";
 
 // --- Icons ---
-import { ArrowLeftIcon } from "@/pages/release-notes/editor/tiptap/components/tiptap-icons/arrow-left-icon";
-import { HighlighterIcon } from "@/pages/release-notes/editor/tiptap/components/tiptap-icons/highlighter-icon";
-import { LinkIcon } from "@/pages/release-notes/editor/tiptap/components/tiptap-icons/link-icon";
+import { ArrowLeftIcon } from "@/components/ContentEditor/tiptap/components/tiptap-icons/arrow-left-icon";
+import { HighlighterIcon } from "@/components/ContentEditor/tiptap/components/tiptap-icons/highlighter-icon";
+import { LinkIcon } from "@/components/ContentEditor/tiptap/components/tiptap-icons/link-icon";
 
 // --- Hooks ---
-import { useMobile } from "@/pages/release-notes/editor/tiptap/hooks/use-mobile";
-import { useCursorVisibility } from "@/pages/release-notes/editor/tiptap/hooks/use-cursor-visibility";
+import { useMobile } from "@/components/ContentEditor/tiptap/hooks/use-mobile";
+import { useCursorVisibility } from "@/components/ContentEditor/tiptap/hooks/use-cursor-visibility";
 
 // --- Components ---
-import { ThemeToggle } from "@/pages/release-notes/editor/tiptap/components/tiptap-templates/simple/theme-toggle";
+import { ThemeToggle } from "@/components/ContentEditor/tiptap/components/tiptap-templates/simple/theme-toggle";
 
 // --- Lib ---
 
 // --- Styles ---
-import "@/pages/release-notes/editor/tiptap/components/tiptap-templates/simple/simple-editor.scss";
+import "@/components/ContentEditor/tiptap/components/tiptap-templates/simple/simple-editor.scss";
 
 // --- DFDS components ---
-import { SimpleTag } from "@/pages/release-notes/editor/tiptap/components/simple-tag";
+import { SimpleTag } from "@/components/ContentEditor/tiptap/components/simple-tag";
 
 import {
   parseContent,
