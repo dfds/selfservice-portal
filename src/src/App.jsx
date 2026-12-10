@@ -119,7 +119,7 @@ function NotFoundPage() {
   return (
     <div className="px-5 md:px-8 py-16 text-center">
       <div className="font-mono text-[0.6875rem] font-semibold tracking-[0.15em] uppercase text-[#0e7cc1] dark:text-[#60a5fa] mb-3">
-        // 404
+        404
       </div>
       <h1 className="text-[2rem] font-bold text-[#002b45] dark:text-[#e2e8f0] mb-2">
         Page not found

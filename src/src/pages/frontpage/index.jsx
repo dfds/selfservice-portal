@@ -22,7 +22,7 @@ function HeroRow({ name }) {
     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between mb-6 gap-4">
       <div>
         <div className="font-mono text-[0.6875rem] font-semibold tracking-[0.15em] uppercase text-action mb-1.5">
-          // Developer Portal
+          Developer Portal
         </div>
         <h1 className="text-[1.75rem] font-bold text-primary font-mono tracking-[-0.02em] leading-[1.2] mb-1.5">
           Hello, {firstName}
@@ -129,14 +129,14 @@ export default function FrontPage() {
           style={{ animationDelay: "80ms" }}
         >
           <SectionLabel as="h2" className="mb-2 block">
-            // my top actionable capabilities
+            my top actionable capabilities
           </SectionLabel>
           <PageSection>
             <MyCapabilities />
           </PageSection>
 
           <SectionLabel as="h2" className="mb-2 block">
-            // platform
+            platform
           </SectionLabel>
           <NavCard
             to="/capabilities"
@@ -200,7 +200,7 @@ export default function FrontPage() {
           style={{ animationDelay: "0ms" }}
         >
           <SectionLabel as="h2" className="mb-2 block">
-            // platform status
+            platform status
           </SectionLabel>
           <PageSection>
             <PlatformStatus />
@@ -215,14 +215,14 @@ export default function FrontPage() {
           style={{ animationDelay: "160ms" }}
         >
           <SectionLabel as="h2" className="mb-2 block">
-            // quick links
+            quick links
           </SectionLabel>
           <PageSection>
             <QuickLinks />
           </PageSection>
 
           <SectionLabel as="h2" className="mb-2 block">
-            // need help?
+            need help?
           </SectionLabel>
           <PageSection>
             <p className="text-[0.8125rem] text-secondary leading-[1.6] mb-3">

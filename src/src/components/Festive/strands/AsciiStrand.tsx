@@ -55,7 +55,7 @@ export default function AsciiStrand({
           className="whitespace-nowrap font-mono text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-action"
           style={{ ...centredAt(...point(direction, labelAt, 9)) }}
         >
-          {"// merry christmas"}
+          {"merry christmas"}
           <span className="animate-festive-blink">_</span>
         </span>
       )}
