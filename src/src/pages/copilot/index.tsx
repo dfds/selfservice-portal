@@ -100,7 +100,7 @@ function Header({
     <div className="mb-6 animate-fade-up flex items-start justify-between gap-4 flex-wrap">
       <div className="min-w-0">
         <div className="font-mono text-[0.6875rem] font-semibold tracking-[0.15em] uppercase text-action mb-1.5">
-          {"// Copilot"}
+          {"Copilot"}
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <h1 className="font-mono text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-primary">

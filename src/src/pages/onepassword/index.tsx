@@ -47,7 +47,7 @@ function Header() {
   return (
     <div className="mb-6 animate-fade-up">
       <div className="font-mono text-[0.6875rem] font-semibold tracking-[0.15em] uppercase text-action mb-1.5">
-        {"// 1Password"}
+        {"1Password"}
       </div>
       <h1 className="font-mono text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-primary">
         Account recovery

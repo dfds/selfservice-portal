@@ -76,14 +76,14 @@ export default function StatisticsPage() {
     <Page title="Statistics">
       <div className="animate-fade-up animate-stagger-1 mb-6">
         <SectionLabel as="h2" className="mb-2 block">
-          // platform
+          platform
         </SectionLabel>
         <StatsGrid />
       </div>
 
       <div className="animate-fade-up animate-stagger-2 max-w-[480px]">
         <SectionLabel as="h2" className="mb-2 block">
-          // top visitors
+          top visitors
         </SectionLabel>
         <PageSection>
           <TopVisitors />

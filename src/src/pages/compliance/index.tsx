@@ -700,7 +700,7 @@ export default function CompliancePage() {
         {/* Header */}
         <div className="mb-6 animate-fade-up">
           <div className="font-mono text-[0.6875rem] font-semibold tracking-[0.15em] uppercase text-[#0e7cc1] dark:text-[#60a5fa] mb-1.5">
-            {"// Compliance"}
+            {"Compliance"}
           </div>
           <div className="mb-3">
             <div className="inline-flex items-center gap-1 rounded-[10px] border border-card bg-surface-muted/40 p-1">
@@ -752,7 +752,7 @@ export default function CompliancePage() {
             {/* Overall Compliance + Summary panel - horizontal */}
             <div className="hidden w-full flex-shrink-0 rounded-[8px] border border-card bg-surface pb-4 pl-7 pr-4 pt-2.5 md:block @[900px]:w-auto">
               <div className="-ml-3 mb-2 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.15em] text-[#0e7cc1] dark:text-[#60a5fa]">
-                {"// Overall Compliance "}
+                {"Overall Compliance "}
                 <span className="font-normal tracking-[0.1em] text-muted">
                   (all capabilities
                   {date.isLive
