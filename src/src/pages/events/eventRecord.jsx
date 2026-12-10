@@ -1,3 +1,5 @@
+import { contentText } from "@/components/ContentEditor/content";
+import LinkifiedText from "@/components/Text/LinkifiedText";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -10,7 +12,6 @@ import {
 } from "lucide-react";
 import { formatEventDateTime } from "./eventDateTime";
 import { useRybbit } from "@/RybbitContext";
-import LinkifiedText from "@/components/Text/LinkifiedText";
 import { allowsContentAction } from "@/state/remote/queries/contentModel";
 
 export function getAttachmentIcon(type) {
@@ -85,17 +86,19 @@ export default function EventRecord({ event, onDeleteClick, onEditClick }) {
             }}
             className="no-underline text-[0.875rem] font-semibold text-primary leading-snug group-hover:text-action transition-colors"
           >
-            {title || description || formatEventDateTime(eventDate)}
+            {title ||
+              contentText(description || "") ||
+              formatEventDateTime(eventDate)}
           </a>
         </div>
-        {description && title && (
-          <p className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2 mb-1.5 whitespace-pre-line">
+        {description && (
+          <div className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2 mb-1.5 whitespace-pre-line">
             <LinkifiedText
-              text={description}
+              text={contentText(description)}
               linkClassName="text-action underline"
               onLinkClick={(e) => e.stopPropagation()}
             />
-          </p>
+          </div>
         )}
         <div className="font-mono text-[0.6875rem] text-muted">
           {formatEventDateTime(eventDate)}

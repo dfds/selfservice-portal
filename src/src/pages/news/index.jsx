@@ -1,3 +1,6 @@
+import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
+import { contentText, hasContent } from "@/components/ContentEditor/content";
+import LinkifiedText from "@/components/Text/LinkifiedText";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { intlFormatDistance } from "date-fns";
@@ -24,7 +27,6 @@ import { Trash2, Plus, Newspaper, Star, Pencil } from "lucide-react";
 import { useTopBarActions } from "@/components/TopBar/TopBarActionsContext";
 import { TrackedButton } from "@/components/Tracking";
 import { useRybbit } from "@/RybbitContext";
-import LinkifiedText from "@/components/Text/LinkifiedText";
 
 // ── Create modal ──────────────────────────────────────────────────────────────
 
@@ -52,7 +54,7 @@ function CreateNewsModal({ onClose }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!title.trim() || !body.trim()) return;
+    if (!title.trim() || !hasContent(body)) return;
     const trimmedFrontpageSummary = frontpageSummary.trim();
     submit({
       payload: {
@@ -66,11 +68,11 @@ function CreateNewsModal({ onClose }) {
     });
   };
 
-  const isValid = title.trim().length > 0 && body.trim().length > 0;
+  const isValid = title.trim().length > 0 && hasContent(body);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create news item</DialogTitle>
         </DialogHeader>
@@ -94,13 +96,10 @@ function CreateNewsModal({ onClose }) {
             <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
               Content <span className="text-red-500">*</span>
             </label>
-            <textarea
+            <ContentEditor
               value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Write the news item content…"
-              rows={6}
-              className="w-full rounded-[6px] border border-card bg-surface px-3 py-2 text-[0.8125rem] text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-action resize-y"
-              required
+              onChange={setBody}
+              label="News content"
             />
           </div>
 
@@ -184,8 +183,9 @@ function EditNewsModal({ item, onClose }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!title.trim() || !body.trim()) return;
+    if (!title.trim() || !hasContent(body)) return;
     const trimmedFrontpageSummary = frontpageSummary.trim();
+
     submit({
       id: item.id,
       payload: {
@@ -197,11 +197,11 @@ function EditNewsModal({ item, onClose }) {
     });
   };
 
-  const isValid = title.trim().length > 0 && body.trim().length > 0;
+  const isValid = title.trim().length > 0 && hasContent(body);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit news item</DialogTitle>
         </DialogHeader>
@@ -225,13 +225,10 @@ function EditNewsModal({ item, onClose }) {
             <label className="block text-[0.75rem] font-semibold text-secondary mb-1">
               Content <span className="text-red-500">*</span>
             </label>
-            <textarea
+            <ContentEditor
               value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Write the news item content…"
-              rows={6}
-              className="w-full rounded-[6px] border border-card bg-surface px-3 py-2 text-[0.8125rem] text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-action resize-y"
-              required
+              onChange={setBody}
+              label="News content"
             />
           </div>
 
@@ -361,13 +358,13 @@ function NewsRow({ item, onDeleted, onEdit }) {
             </span>
           )}
         </div>
-        <p className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2">
+        <div className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2">
           <LinkifiedText
-            text={item.body}
+            text={contentText(item.body || "")}
             linkClassName="text-action underline"
             onLinkClick={(e) => e.stopPropagation()}
           />
-        </p>
+        </div>
         <div className="mt-1.5 font-mono text-[0.6875rem] text-muted">
           {timeAgo}
           {item.createdBy && (

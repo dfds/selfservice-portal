@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import ts from "typescript";
 import * as model from "../../src/state/remote/queries/contentModel.ts";
+import * as richText from "../../src/components/ContentEditor/content.ts";
 
 let data;
 let ceMode = false;
@@ -64,6 +65,8 @@ async function load(path, extra = "") {
       ? react
       : name.endsWith("contentModel")
       ? model
+      : name.endsWith("ContentEditor/content")
+      ? richText
       : name.endsWith("/Nope")
       ? { default: "Nope" }
       : name.endsWith("/Page")

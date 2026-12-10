@@ -1,3 +1,5 @@
+import { contentText } from "@/components/ContentEditor/content";
+import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
 import React from "react";
 import Page from "@/components/Page";
 import { useEvent } from "@/state/remote/queries/events";
@@ -5,7 +7,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays } from "lucide-react";
 import { getAttachmentIcon, getAttachmentLabel } from "./eventRecord";
 import { formatEventDateTime } from "./eventDateTime";
-import LinkifiedText from "@/components/Text/LinkifiedText";
 
 export function EventView() {
   const { id } = useParams();
@@ -43,7 +44,7 @@ export function EventView() {
           <div className="flex items-center gap-2 mb-2">
             <h1 className="text-[1.375rem] font-semibold text-primary leading-tight">
               {event.title ||
-                event.description ||
+                contentText(event.description || "") ||
                 formatEventDateTime(event.eventDate)}
             </h1>
           </div>
@@ -52,14 +53,10 @@ export function EventView() {
             {formatEventDateTime(event.eventDate)}
           </div>
 
-          {event.description && event.title && (
-            <p className="text-[0.875rem] text-secondary leading-relaxed whitespace-pre-wrap mb-6">
-              <LinkifiedText
-                text={event.description}
-                linkClassName="text-action underline"
-                onLinkClick={undefined}
-              />
-            </p>
+          {event.description && (
+            <div className="text-[0.875rem] text-secondary leading-relaxed whitespace-pre-wrap mb-6">
+              <ContentEditor value={event.description} readOnly />
+            </div>
           )}
 
           {attachments.length > 0 && (
