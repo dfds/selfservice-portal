@@ -245,15 +245,10 @@ function AppProvider({ children }) {
   }
 
   async function toggleReleaseNoteIsActive(note) {
-    var link = note._links?.toggleIsActive?.href;
-    if (!link) {
-      console.error("No link found for toggling release note activity");
-      return;
-    }
-
     toggleNoteActivity.mutate(
       {
-        href: link,
+        id: note.id,
+        isActive: !note.isActive,
       },
       {
         onSuccess: () => {

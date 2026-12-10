@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect } from "react";
 import { SkeletonReleaseNoteRow } from "@/components/ui/skeleton";
 import Page from "@/components/Page";
 import { useReleaseNotes } from "@/state/remote/queries/releaseNotes";
 import { TrackedButton } from "@/components/Tracking";
-import PreAppContext from "@/preAppContext";
+import { allowsContentAction } from "@/state/remote/queries/contentModel";
 import DateFlag from "../../components/DateFlag/DateFlag";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +29,6 @@ function ManageButton({ onClick }) {
 
 function ReleaseNotesList() {
   const { isFetched, data } = useReleaseNotes({});
-  const { isCloudEngineerEnabled } = useContext(PreAppContext);
   const { trackEvent } = useRybbit();
 
   const [notes, setNotes] = useState(data?.items || []);
@@ -41,9 +40,7 @@ function ReleaseNotesList() {
 
   const navigate = useNavigate();
 
-  const visibleNotes = notes.filter(
-    (note) => note.isActive || isCloudEngineerEnabled,
-  );
+  const visibleNotes = notes;
 
   return (
     <div className="bg-surface border border-card rounded-[8px] overflow-hidden animate-fade-up">
@@ -83,7 +80,7 @@ function ReleaseNotesList() {
                 <span className="font-mono text-[0.875rem] font-semibold text-primary flex-1">
                   {note.title}
                 </span>
-                {!note.isActive && isCloudEngineerEnabled && (
+                {!note.isActive && (
                   <Badge variant="outline" className="text-[0.625rem] shrink-0">
                     Draft
                   </Badge>
@@ -107,11 +104,18 @@ function ReleaseNotesList() {
 
 export default function ReleaseNotes() {
   const navigate = useNavigate();
-  const { isCloudEngineerEnabled } = useContext(PreAppContext);
+  const { data } = useReleaseNotes({ includeDrafts: true });
+  const canManage =
+    allowsContentAction(data, "POST") ||
+    (data?.items ?? []).some(
+      (item) =>
+        allowsContentAction(item, "PATCH") ||
+        allowsContentAction(item, "DELETE"),
+    );
 
   return (
     <Page title="Release Notes">
-      {isCloudEngineerEnabled && (
+      {canManage && (
         <div className="flex items-center justify-end mb-4">
           <ManageButton onClick={() => navigate("/release-notes/manage")} />
         </div>

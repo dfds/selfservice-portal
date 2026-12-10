@@ -8,7 +8,8 @@ import MyCapabilities from "./MyCapabilities";
 import PlatformStatus from "./PlatformStatus";
 import MiniUpcomingEvents from "./MiniUpcomingEvents";
 import MiniLatestNews from "./MiniLatestNews";
-import { useRelevantNews } from "@/state/remote/queries/news";
+import { useHighlightedContent } from "@/state/remote/queries/content";
+import { contentRoute } from "@/state/remote/queries/contentModel";
 import { TrackedLink } from "@/components/Tracking";
 import { SectionLabel } from "@/components/ui/SectionLabel";
 import { Separator } from "@/components/ui/separator";
@@ -81,17 +82,17 @@ function NavCard({ to, href, iconBg, icon, name, description, action }) {
 export default function FrontPage() {
   const { user } = useContext(AppContext);
   const name = user?.name ?? "there";
-  const { data: newsData } = useRelevantNews();
-  const highlighted =
-    newsData?.newsItems?.filter((item) => item.isHighlighted) ?? [];
+  const { data: highlightedItem } = useHighlightedContent();
+  const highlighted = highlightedItem ? [highlightedItem] : [];
 
-  const getHighlightedBody = (item) => item.frontpageSummary || item.body || "";
+  const getHighlightedBody = (item) =>
+    item.frontpageSummary || item.content || "";
 
   return (
     <div className="p-4 sm:p-8">
       <HeroRow name={name} />
 
-      {/* Highlighted notices from relevant news */}
+      {/* The global highlight may be News, an Event, or a Release Note. */}
       {highlighted.map((item, i) => {
         const hasFrontpageSummary = Boolean(item.frontpageSummary?.trim());
 
@@ -110,7 +111,7 @@ export default function FrontPage() {
               <>
                 {" "}
                 <Link
-                  to={`/news/v/${item.id}`}
+                  to={contentRoute(item)}
                   className="text-inherit underline"
                 >
                   [read more]
