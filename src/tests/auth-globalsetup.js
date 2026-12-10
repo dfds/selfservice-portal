@@ -1,7 +1,7 @@
 import * as OTPAuth from "otpauth";
 
 // @ts-check
-const { test, expect, chromium } = require("@playwright/test");
+import { expect, chromium } from "@playwright/test";
 
 const authFile = "playwright/.auth/user.json";
 

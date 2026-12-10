@@ -1,7 +1,7 @@
 import { Mutex } from "async-mutex";
 
 // @ts-check
-const { test: base, expect } = require("@playwright/test");
+import { test as base } from "@playwright/test";
 
 const baseUrl = "http://localhost:8045";
 
