@@ -183,15 +183,14 @@ export function SnowSettingsProvider({
 
   const advent = adventState(today, seasonYear());
 
-  // Records the loaded selection for users who never open the menu.
+  // Keeps the loaded selection in user traits without adding a session event.
   // The ref keeps StrictMode's double effect run from sending it twice.
   useEffect(() => {
     if (!SNOWFALL_SEASON || snapshotSent.current) return;
     snapshotSent.current = true;
     const customised = hasStoredSettings();
-    trackEvent("user:preference:snow:loaded", { ...settings, customised });
     setTraits(snowTraits(settings, customised));
-  }, [trackEvent, setTraits, settings]);
+  }, [setTraits, settings]);
 
   function update(patch: Partial<SnowSettings>) {
     const next = { ...settings, ...patch };
