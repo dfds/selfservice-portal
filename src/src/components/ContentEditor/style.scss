@@ -1,6 +1,14 @@
 @use "tiptap/styles/variables" as *;
 @use "tiptap/styles/keyframe-animations" as *;
 
+:root {
+  --orange-colour: #ed8800;
+  --blue-colour: #3e69ea;
+  --red-colour: #dd6868;
+  --green-colour: #9ee55b;
+  --yellow-colour: #edd853;
+}
+
 .editor-primary {
   display: flex;
   flex-direction: column;
