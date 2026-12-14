@@ -18,6 +18,7 @@ const pathLabels: Record<string, string> = {
   "/ecr": "ECR Repositories",
   "/statistics": "Statistics",
   "/copilot": "Copilot",
+  "/onepassword": "1Password recovery",
   "/release-notes": "Release Notes",
   "/events": "Events",
   "/capabilities/criticality": "Criticality",

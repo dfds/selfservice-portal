@@ -14,6 +14,7 @@ import {
   useCanReadAllCopilot,
   useCanReadOwnCopilot,
 } from "./state/remote/queries/copilot";
+import { useOnePasswordLink } from "./state/remote/queries/onepassword";
 
 import FrontPage from "./pages/frontpage";
 import TopicsPage from "./pages/topics";
@@ -26,6 +27,7 @@ import ServicesPage from "./pages/services";
 import ServiceDetailsPage from "./pages/services/ServiceDetailsPage";
 import StatisticsPage from "./pages/statistics";
 import CopilotPage from "./pages/copilot";
+import OnePasswordPage from "./pages/onepassword";
 import ReleaseNotes from "./pages/release-notes";
 import AuthTemplate from "./auth/AuthTemplate";
 import ReleaseNotesCreate from "./pages/release-notes/create";
@@ -117,7 +119,7 @@ function NotFoundPage() {
   return (
     <div className="px-5 md:px-8 py-16 text-center">
       <div className="font-mono text-[0.6875rem] font-semibold tracking-[0.15em] uppercase text-[#0e7cc1] dark:text-[#60a5fa] mb-3">
-        // 404
+        404
       </div>
       <h1 className="text-[2rem] font-bold text-[#002b45] dark:text-[#e2e8f0] mb-2">
         Page not found
@@ -211,8 +213,22 @@ function Layout() {
     (isCopilotRoute && !isCopilotAccessFetched) ||
     (isCopilotAdminRoute && !isCopilotAdminAccessFetched);
 
-  const showGuardLoader = showAdminLoader || showCopilotLoader;
-  const showGuardNotFound = showAdminGuard || showCopilotGuard;
+  // /me links the page only with onepassword/recover-own and op-mgmt configured.
+  const onePasswordLink = useOnePasswordLink();
+  const isOnePasswordRoute = location.pathname === "/onepassword";
+  // A failed /me renders the page, which reports the failure, rather than 404.
+  const showOnePasswordGuard =
+    isOnePasswordRoute &&
+    onePasswordLink.isFetched &&
+    !onePasswordLink.meFailed &&
+    !onePasswordLink.href;
+  const showOnePasswordLoader =
+    isOnePasswordRoute && !onePasswordLink.isFetched;
+
+  const showGuardLoader =
+    showAdminLoader || showCopilotLoader || showOnePasswordLoader;
+  const showGuardNotFound =
+    showAdminGuard || showCopilotGuard || showOnePasswordGuard;
 
   // Close mobile sidebar on navigation
   useEffect(() => {
@@ -299,6 +315,7 @@ const router = createBrowserRouter(
       />
       <Route path="statistics" element={<StatisticsPage />} />
       <Route path="copilot" element={<CopilotPage />} />
+      <Route path="onepassword" element={<OnePasswordPage />} />
       <Route path="release-notes" element={<ReleaseNotes />} />
       <Route path="release-notes/create" element={<ReleaseNotesCreate />} />
       <Route path="release-notes/manage" element={<ReleaseNotesManage />} />
