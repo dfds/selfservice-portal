@@ -204,9 +204,61 @@ try {
   await expect(editor.getByRole("img")).toHaveCount(0);
   await expect(page.getByTestId("saved")).not.toContainText("cid:image-one");
   await expect(page.getByTestId("saved")).toContainText("Before images");
+  // Persisted simple tags retain the original palette in both editor modes.
+  await page.goto(
+    "http://127.0.0.1:4178/tests/browser/content-editor.html?tags=1",
+  );
+  const tagColours = {
+    blue: "rgb(62, 105, 234)",
+    green: "rgb(158, 229, 91)",
+    orange: "rgb(237, 136, 0)",
+    red: "rgb(221, 104, 104)",
+    yellow: "rgb(237, 216, 83)",
+  };
+  for (const readOnly of [false, true]) {
+    if (readOnly)
+      await page.getByRole("button", { name: "Toggle read-only" }).click();
+    for (const [colour, rgb] of Object.entries(tagColours)) {
+      const tag = editor.locator(`.simple-tag.${colour}`);
+      await expect(tag).toHaveText(colour);
+      await expect(tag).toHaveCSS("background-color", rgb);
+      await expect(tag).toHaveCSS("border-top-color", rgb);
+    }
+  }
+  await page.getByRole("button", { name: "Toggle read-only" }).click();
+  await page.getByRole("button", { name: "Format text as simple tag" }).click();
+  for (const [colour, rgb] of Object.entries(tagColours)) {
+    await expect(
+      page
+        .getByRole("menuitem", { name: `Colour ${colour}`, exact: true })
+        .locator(".simple-tag"),
+    ).toHaveCSS("background-color", rgb);
+  }
+  // Choosing the active colour again ends tag formatting at the cursor.
+  await page.keyboard.press("Escape");
+  await editor.click();
+  await editor.press("Control+End");
+  await page.getByRole("button", { name: "Format text as simple tag" }).click();
+  const yellowOption = page.getByRole("menuitem", {
+    name: "Colour yellow",
+    exact: true,
+  });
+  await expect(yellowOption).toHaveAttribute("aria-pressed", "true");
+  await yellowOption.click();
+  await editor.pressSequentially(" normal text");
+  await expect(editor).toContainText("yellow normal text");
+  await expect(editor.locator(".simple-tag.yellow")).toHaveText("yellow");
+  const savedContent = JSON.parse(
+    await page.getByTestId("saved").textContent(),
+  );
+  const lastText = savedContent.content[0].content.at(-1);
+  expect(lastText.text).toBe(" normal text");
+  expect(lastText.marks ?? []).toEqual([]);
+  await page.getByRole("button", { name: "Format text as simple tag" }).click();
+  await expect(yellowOption).toHaveAttribute("aria-pressed", "false");
   expect(errors).toEqual([]);
   console.log(
-    "PASS: upload icon, loading bars, cancellation, mapped insertion, image removal with undo/redo, stable references and read-only guards",
+    "PASS: upload icon, loading bars, cancellation, mapped insertion, image removal with undo/redo, stable references, read-only guards and simple-tag colours",
   );
 } finally {
   await browser?.close();

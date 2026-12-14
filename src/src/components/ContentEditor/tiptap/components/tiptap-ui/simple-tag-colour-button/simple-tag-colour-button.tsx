@@ -75,19 +75,13 @@ export function isHeadingActive(
   colour: string | null,
 ): boolean {
   if (!editor) return false;
-  return editor.isActive("simpleTag", { colour });
+  return editor.isActive("simpleTag", { bgColour: colour });
 }
 
 export function toggleHeading(editor: Editor | null, colour: string): void {
   if (!editor) return;
 
-  if (editor.isActive("simpleTag", { bgColour: colour })) {
-    editor.chain().focus().setMark("simpleTag", { bgColour: colour }).run();
-    // editor.chain().focus().setMark("simpleTag", { colour: colour }).run();
-  } else {
-    editor.chain().focus().toggleMark("simpleTag", { bgColour: colour }).run();
-    // editor.chain().focus().toggleMark("simpleTag", { colour: colour }).run();
-  }
+  editor.chain().focus().toggleMark("simpleTag", { bgColour: colour }).run();
 }
 
 export function isHeadingButtonDisabled(
