@@ -74,6 +74,7 @@ import {
   useCanReadAllCopilot,
   useCanReadOwnCopilot,
 } from "@/state/remote/queries/copilot";
+import { useOnePasswordLink } from "@/state/remote/queries/onepassword";
 import WhatsNewBell from "@/components/TopBar/WhatsNewBell";
 import SnowSettingsMenu from "@/components/TopBar/SnowSettingsMenu";
 import FestiveGarland from "@/components/Festive/FestiveGarland";
@@ -1107,6 +1108,7 @@ function UserMenu({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { trackEvent } = useRybbit();
+  const onePassword = useOnePasswordLink();
 
   useEffect(() => {
     if (!open) return;
@@ -1164,6 +1166,23 @@ function UserMenu({
             </div>
             <FontScaleToggle />
           </div>
+          {onePassword.href && (
+            <>
+              <div className="h-px bg-[#eeeeee] dark:bg-[#1e2d3d]" />
+              <Link
+                to="/onepassword"
+                onClick={() => setOpen(false)}
+                className="w-full flex items-center gap-2.5 px-3 py-3 text-[0.75rem] text-primary hover:bg-[#f2f2f2] dark:hover:bg-[#334155] no-underline transition-colors"
+              >
+                <KeyRound
+                  size={13}
+                  strokeWidth={1.75}
+                  className="flex-shrink-0 text-action"
+                />
+                1Password recovery
+              </Link>
+            </>
+          )}
           <div className="h-px bg-[#eeeeee] dark:bg-[#1e2d3d]" />
           <button
             type="button"
