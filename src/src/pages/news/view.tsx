@@ -1,10 +1,11 @@
+import { PrivateAssetOwnerType } from "@/state/remote/queries/privateAssets";
+import { ContentEditor } from "@/components/ContentEditor/ContentEditor";
 import React from "react";
 import Page from "@/components/Page";
 import { useNewsItem } from "@/state/remote/queries/news";
 import { useNavigate, useParams } from "react-router-dom";
 import { intlFormatDistance } from "date-fns";
 import { ArrowLeft, Newspaper } from "lucide-react";
-import LinkifiedText from "@/components/Text/LinkifiedText";
 
 export function NewsView() {
   const { id } = useParams();
@@ -54,12 +55,14 @@ export function NewsView() {
               <span className="ml-2 opacity-70">by {data.createdBy}</span>
             )}
           </div>
-          <p className="text-[0.875rem] text-secondary leading-relaxed whitespace-pre-wrap">
-            <LinkifiedText
-              text={data.body}
-              linkClassName="text-action underline"
+          <div className="text-[0.875rem] text-secondary leading-relaxed whitespace-pre-wrap">
+            <ContentEditor
+              value={data.body}
+              ownerId={data.id}
+              ownerType={PrivateAssetOwnerType.News}
+              readOnly
             />
-          </p>
+          </div>
         </article>
       )}
     </Page>

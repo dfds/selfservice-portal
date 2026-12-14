@@ -1,43 +1,6 @@
-import React, { useState, useEffect, useContext } from "react";
-import Page from "@/components/Page";
-import Nope from "@/components/Nope";
-import "./style.scss";
+import React from "react";
+import ContentEditorPage from "@/components/ContentEditor/ContentEditorPage";
 
-import { Editor, EditorMode } from "./editor/editor";
-import { useReleaseNote } from "@/state/remote/queries/releaseNotes";
-import { useParams } from "react-router-dom";
-import PreAppContext from "@/preAppContext";
-
-export function ReleaseNotesEdit() {
-  const { id } = useParams();
-  const { isFetched, data } = useReleaseNote(id);
-  const [content, setContent] = useState({});
-  const [doc, setDoc] = useState({});
-  const [contentReady, setContentReady] = useState(false);
-  const { isCloudEngineerEnabled } = useContext(PreAppContext);
-
-  useEffect(() => {
-    if (data != null) {
-      const parsed = JSON.parse(data.content);
-      setDoc(data);
-      setContent(parsed);
-      setContentReady(true);
-    }
-  }, [isFetched]);
-
-  return (
-    <>
-      {isCloudEngineerEnabled ? (
-        <Page title="">
-          {contentReady && (
-            <Editor defaultContent={content} mode={EditorMode.Edit} doc={doc} />
-          )}
-        </Page>
-      ) : (
-        <Nope />
-      )}
-    </>
-  );
+export default function ReleaseNotesEdit() {
+  return <ContentEditorPage type="ReleaseNote" />;
 }
-
-export default ReleaseNotesEdit;

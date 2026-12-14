@@ -1,6 +1,6 @@
-import { test } from "../base";
+import { test } from "../base.js";
 // @ts-check
-const { expect } = require("@playwright/test");
+import { expect } from "@playwright/test";
 
 test("join-capability-request", async ({ page, resetDb }) => {
   await page.goto("http://localhost:3001/capabilities/cool-beans-xxx");

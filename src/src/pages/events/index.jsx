@@ -1,7 +1,10 @@
 import React, { useState, useContext, useEffect } from "react";
 import { useUpdateUserSettingsInformation } from "@/state/remote/queries/me";
 import { SkeletonDemoAction } from "@/components/ui/skeleton";
-import { CheckCircle } from "lucide-react";
+import { CheckCircle, Plus } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useEvents } from "@/state/remote/queries/events";
+import { allowsContentAction } from "@/state/remote/queries/contentModel";
 import { InfoAlert } from "@/components/ui/InfoAlert";
 import Page from "@/components/Page";
 import styles from "./events.module.css";
@@ -12,7 +15,10 @@ import RecordingsSection from "./RecordingsSection";
 import EventSignupModal from "./EventSignupModal";
 
 export default function EventsPage() {
-  const [isSignedUp, setIsSignedUp] = useState(true);
+  const navigate = useNavigate();
+  const { data: eventsData } = useEvents();
+  const canCreate = allowsContentAction(eventsData, "POST");
+  const [isSignedUp, setIsSignedUp] = useState(false);
   const { myUserSettings } = useContext(AppContext);
   const { isCloudEngineerEnabled } = useContext(PreAppContext);
   const [isLoading, setIsLoading] = useState(true);
@@ -22,24 +28,27 @@ export default function EventsPage() {
 
   useEffect(() => {
     if (myUserSettings) {
-      const signedUpForEvents = myUserSettings?.signedUpForDemos === true;
+      const signedUpForEvents = myUserSettings.signedUpForEvents === true;
       setIsSignedUp(signedUpForEvents);
       setIsLoading(false);
     }
   }, [myUserSettings]);
 
   const toggleSignedUpForEvents = () => {
+    if (!myUserSettings || isLoading) return;
     const newValue = !isSignedUp;
     setIsLoading(true);
-    myUserSettings.signedUpForDemos = newValue;
     updateUserSettings(
       {
         ...myUserSettings,
-        signedUpForDemos: newValue,
+        signedUpForEvents: newValue,
       },
       {
         onSuccess: () => {
           setIsSignedUp(newValue);
+          setIsLoading(false);
+        },
+        onError: () => {
           setIsLoading(false);
         },
       },
@@ -48,7 +57,22 @@ export default function EventsPage() {
 
   return (
     <>
-      <Page title="Cloud Engineering Events">
+      <Page
+        title="Cloud Engineering Events"
+        actions={
+          canCreate && (
+            <TrackedButton
+              trackName="RegisterEvent"
+              rybbitEvent={{ name: "event:registration:submitted" }}
+              size="sm"
+              onClick={() => navigate("/events/create")}
+            >
+              <Plus size={14} className="mr-1" />
+              New Event
+            </TrackedButton>
+          )
+        }
+      >
         {showSignupModal && (
           <EventSignupModal
             isOpen={showSignupModal}

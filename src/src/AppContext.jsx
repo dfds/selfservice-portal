@@ -9,20 +9,13 @@ import { useSelector } from "react-redux";
 import {
   useUpdateMyPersonalInformation,
   useMe,
+  useMyUserSettings,
   useRegisterMyVisit,
 } from "./state/remote/queries/me";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCreateEcrRepository } from "./state/remote/queries/ecr";
 import { checkIfCloudEngineer } from "@/lib/roleUtils";
-import {
-  useRegisterEvent,
-  useDeleteEvent,
-  useUpdateEvent,
-} from "@/state/remote/queries/events";
-import {
-  useCreateReleaseNote,
-  useToggleNoteActivity,
-} from "@/state/remote/queries/releaseNotes";
+import { useDeleteEvent } from "@/state/remote/queries/events";
 import { useUpdateUserSettingsInformation } from "@/state/remote/queries/me";
 import { sleep } from "./Utils";
 import { useToast } from "@/context/ToastContext";
@@ -75,7 +68,7 @@ function AppProvider({ children }) {
   const [topics, setTopics] = useState([]);
   const [schemas, setSchemas] = useState([]);
   const [myProfile, setMyProfile] = useState([]);
-  const [myUserSettings, setMyUserSettings] = useState([]);
+  const { data: myUserSettings } = useMyUserSettings();
   const [myCapabilities, setMyCapabilities] = useState([]);
   const { data: me, isFetched: isMeFetched } = useMe();
   const { isCloudEngineerEnabled } = useContext(PreAppContext);
@@ -109,11 +102,7 @@ function AppProvider({ children }) {
 
   const capabilityAdd = useCapabilityAdd();
   const createEcrRepository = useCreateEcrRepository();
-  const createReleaseNote = useCreateReleaseNote();
-  const toggleNoteActivity = useToggleNoteActivity();
-  const registerEvent = useRegisterEvent();
   const deleteEvent = useDeleteEvent();
-  const updateEvent = useUpdateEvent();
   const reloadUser = () => {
     queryClient.invalidateQueries({ queryKey: ["me"] });
   };
@@ -125,7 +114,6 @@ function AppProvider({ children }) {
   useEffect(() => {
     if (me != null) {
       setMyProfile(me);
-      setMyUserSettings(me?.personalInformation?.userSettings);
     }
   }, [isMeFetched]);
 
@@ -184,37 +172,6 @@ function AppProvider({ children }) {
     );
   }
 
-  async function addNewReleaseNote(data) {
-    createReleaseNote.mutate(
-      {
-        payload: {
-          title: data.title,
-          content: data.content,
-          releaseDate: data.releaseDate,
-        },
-      },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["releasenotes", "list"] });
-          toast.success("Release note draft created");
-        },
-        onError: () => toast.error("Could not create release note"),
-      },
-    );
-  }
-
-  async function addNewEvent(payload) {
-    registerEvent.mutate(payload, {
-      onSuccess: async () => {
-        await sleep(200).then(() => {
-          queryClient.invalidateQueries({ queryKey: ["events"] });
-          toast.success("Event registered. DFDS management thanks you");
-        });
-      },
-      onError: () => toast.error("Could not register event"),
-    });
-  }
-
   async function removeEvent(id) {
     deleteEvent.mutate(
       {
@@ -232,61 +189,34 @@ function AppProvider({ children }) {
     );
   }
 
-  async function editEvent(payload) {
-    updateEvent.mutate(payload, {
-      onSuccess: async () => {
-        await sleep(200).then(() => {
-          queryClient.invalidateQueries({ queryKey: ["events"] });
-          toast.success("Event updated.");
-        });
-      },
-      onError: () => toast.error("Could not update event"),
-    });
-  }
-
-  async function toggleReleaseNoteIsActive(note) {
-    var link = note._links?.toggleIsActive?.href;
-    if (!link) {
-      console.error("No link found for toggling release note activity");
-      return;
-    }
-
-    toggleNoteActivity.mutate(
-      {
-        href: link,
-      },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["releasenotes", "list"] });
-        },
-      },
-    );
-  }
-
   function toggleShowOnlyMyCapabilities() {
+    if (!myUserSettings) return;
+    const newValue = !showOnlyMyCapabilities;
     updateUserSettings(
       {
         ...myUserSettings,
-        showOnlyMyCapabilities: !showOnlyMyCapabilities,
+        showOnlyMyCapabilities: newValue,
       },
       {
         onSuccess: () => {
-          setShowOnlyMyCapabilities((prev) => !prev);
+          setShowOnlyMyCapabilities(newValue);
         },
       },
     );
   }
 
   function toggleShowDeletedCapabilities() {
+    if (!myUserSettings) return;
+    const newValue = !showDeletedCapabilities;
     updateUserSettings(
       {
         ...myUserSettings,
-        showDeletedCapabilities: !showDeletedCapabilities,
+        showDeletedCapabilities: newValue,
       },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: ["capabilities", "list"] });
-          setShowDeletedCapabilities((prev) => !prev);
+          setShowDeletedCapabilities(newValue);
         },
       },
     );
@@ -328,8 +258,6 @@ function AppProvider({ children }) {
     reloadUser,
     reloadSelfAssessments,
     addNewRepository,
-    addNewReleaseNote,
-    toggleReleaseNoteIsActive,
     isAllWithValues,
     getValidationError,
     checkIfCloudEngineer,
@@ -341,9 +269,7 @@ function AppProvider({ children }) {
     showDeletedCapabilities,
     setShowDeletedCapabilities,
     toggleShowDeletedCapabilities,
-    addNewEvent,
     removeEvent,
-    editEvent,
   };
 
   return <AppContext.Provider value={state}>{children}</AppContext.Provider>;

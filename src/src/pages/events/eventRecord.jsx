@@ -1,4 +1,8 @@
+import { contentText } from "@/components/ContentEditor/content";
+import LinkifiedText from "@/components/Text/LinkifiedText";
 import React from "react";
+import ContentPublicationButton from "@/components/ContentEditor/ContentPublicationButton";
+import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import {
   Trash2,
@@ -10,10 +14,10 @@ import {
 } from "lucide-react";
 import { formatEventDateTime } from "./eventDateTime";
 import { useRybbit } from "@/RybbitContext";
-import LinkifiedText from "@/components/Text/LinkifiedText";
+import { allowsContentAction } from "@/state/remote/queries/contentModel";
 
 export function getAttachmentIcon(type) {
-  switch (type) {
+  switch (type?.toLowerCase()) {
     case "recording":
       return <Play className="h-3.5 w-3.5" />;
     case "document":
@@ -39,13 +43,8 @@ export function getAttachmentLabel(attachmentType, description) {
   }
 }
 
-export default function EventRecord({
-  event,
-  isCloudEngineerEnabled,
-  onDeleteClick,
-  onEditClick,
-}) {
-  const { title, description, eventDate, type, attachments = [] } = event;
+export default function EventRecord({ event, onDeleteClick, onEditClick }) {
+  const { title, description, eventDate, attachments = [] } = event;
   const navigate = useNavigate();
   const { trackEvent } = useRybbit();
   const handleRowClick = (e) => {
@@ -89,22 +88,24 @@ export default function EventRecord({
             }}
             className="no-underline text-[0.875rem] font-semibold text-primary leading-snug group-hover:text-action transition-colors"
           >
-            {title || description || formatEventDateTime(eventDate)}
+            {title ||
+              contentText(description || "") ||
+              formatEventDateTime(eventDate)}
           </a>
-          {type && type !== "Demo" && (
-            <span className="inline-flex items-center h-[18px] px-1.5 rounded-[4px] bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-mono text-[0.625rem] tracking-[0.04em]">
-              {type}
-            </span>
+          {event.status === "Published" && (
+            <Badge variant="soft-success" className="shrink-0 text-[0.625rem]">
+              Published
+            </Badge>
           )}
         </div>
-        {description && title && (
-          <p className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2 mb-1.5 whitespace-pre-line">
+        {description && (
+          <div className="text-[0.8125rem] text-secondary leading-relaxed line-clamp-2 mb-1.5 whitespace-pre-line">
             <LinkifiedText
-              text={description}
+              text={contentText(description)}
               linkClassName="text-action underline"
               onLinkClick={(e) => e.stopPropagation()}
             />
-          </p>
+          </div>
         )}
         <div className="font-mono text-[0.6875rem] text-muted">
           {formatEventDateTime(eventDate)}
@@ -135,30 +136,36 @@ export default function EventRecord({
           </div>
         )}
       </div>
-      {isCloudEngineerEnabled && (
-        <div className="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-          <button
-            aria-label={`Edit "${title || formatEventDateTime(eventDate)}"`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onEditClick();
-            }}
-            className="p-1.5 rounded-[5px] text-muted hover:text-action hover:bg-surface-subtle transition-colors"
-          >
-            <Pencil size={14} />
-          </button>
-          <button
-            aria-label={`Delete "${title || formatEventDateTime(eventDate)}"`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onDeleteClick();
-            }}
-            className="p-1.5 rounded-[5px] text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"
-          >
-            <Trash2 size={14} />
-          </button>
+      <ContentPublicationButton item={event} />
+      {(allowsContentAction(event, "PATCH") ||
+        allowsContentAction(event, "DELETE")) && (
+        <div className="flex-shrink-0 flex items-center gap-1">
+          {allowsContentAction(event, "PATCH") && (
+            <button
+              aria-label={`Edit "${title || formatEventDateTime(eventDate)}"`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onEditClick();
+              }}
+              className="p-1.5 rounded-[5px] text-muted hover:text-action hover:bg-surface-subtle transition-colors"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
+          {allowsContentAction(event, "DELETE") && (
+            <button
+              aria-label={`Delete "${title || formatEventDateTime(eventDate)}"`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onDeleteClick();
+              }}
+              className="p-1.5 rounded-[5px] text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors"
+            >
+              <Trash2 size={14} />
+            </button>
+          )}
         </div>
       )}
     </div>

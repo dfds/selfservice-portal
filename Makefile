@@ -78,7 +78,10 @@ stylecheck: ## checks formatting and linting
 help: ## Shows this list
 	@grep -F -h "##" $(MAKEFILE_LIST) | sed -e 's/\(\:.*\#\#\)/\:\ /' | grep -F -v grep -F | sed -e 's/\\$$//' | sed -e 's/##//'
 
-.PHONY: test
-test: ## Run playwright tests
-	@cd src && npx npx playwright test --project parallel
-	@cd src && npx npx playwright test --project sequential --workers 1
+.PHONY: test test-e2e
+test: ## Run the same self-contained unit/browser suite as GitHub CI
+	@cd src && npm test
+
+test-e2e: ## Run full-stack Playwright tests (requires frontend, backend and E2E credentials)
+	@cd src && npx playwright test --project parallel
+	@cd src && npx playwright test --project sequential --workers 1

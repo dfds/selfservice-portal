@@ -4,6 +4,7 @@ import styles from "./page.module.css";
 
 export default function Page({
   title,
+  actions,
   isLoading = false,
   isNotFound = false,
   children,
@@ -22,7 +23,15 @@ export default function Page({
 
   return (
     <div className="p-4 sm:p-8">
-      {title && <h1 className={styles.pageTitle}>{title}</h1>}
+      {title &&
+        (actions ? (
+          <div className={styles.pageHeader}>
+            <h1 className={styles.pageTitle}>{title}</h1>
+            <div className={styles.pageActions}>{actions}</div>
+          </div>
+        ) : (
+          <h1 className={styles.pageTitle}>{title}</h1>
+        ))}
       {children}
     </div>
   );
