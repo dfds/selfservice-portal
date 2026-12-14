@@ -146,7 +146,7 @@ export default function TopicsPage() {
       <div className="p-8">
         <div className="animate-fade-up">
           <div className="font-mono text-[0.6875rem] font-semibold tracking-[0.15em] uppercase text-[#0e7cc1] mb-1.5">
-            // Kafka Topics
+            Kafka Topics
           </div>
           <h1 className="text-[1.75rem] font-bold text-[#002b45] dark:text-[#e2e8f0] font-mono tracking-[-0.02em] leading-[1.2] mb-6">
             Public Topics
