@@ -7,7 +7,7 @@ interface UseConfirmActionOptions<TTarget, TPayload, TResponse> {
   buildPayload: (target: TTarget) => TPayload;
   invalidateKeys?: QueryKey[];
   successMessage: string | ((data: TResponse) => string);
-  errorMessage: string;
+  errorMessage: string | ((error: unknown) => string | null);
   onSuccess?: (data: TResponse) => void;
   onError?: (error: unknown) => void;
 }

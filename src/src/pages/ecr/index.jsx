@@ -292,7 +292,7 @@ export default function ECRPage() {
       <div className="flex items-start justify-between mb-6 gap-8 animate-fade-up">
         <div>
           <div className="font-mono text-[0.6875rem] font-semibold tracking-[0.15em] uppercase text-[#0e7cc1] mb-1.5">
-            // Container Registries
+            Container Registries
           </div>
           <h1 className="text-[1.75rem] font-bold text-[#002b45] dark:text-[#e2e8f0] font-mono tracking-[-0.02em] leading-[1.2]">
             ECR Repositories
