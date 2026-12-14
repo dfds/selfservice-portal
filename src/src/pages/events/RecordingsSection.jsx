@@ -8,72 +8,36 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useEvents } from "@/state/remote/queries/events";
-import { useTopBarActions } from "@/components/TopBar/TopBarActionsContext";
-import { TrackedButton } from "@/components/Tracking";
 import AppContext from "@/AppContext";
-import PreAppContext from "@/preAppContext";
+import { allowsContentAction } from "@/state/remote/queries/contentModel";
 import EventRecord from "./eventRecord";
-import EventRegisterModal from "./EventRegisterModal";
-import EventEditModal from "./EventEditModal";
+import { useNavigate } from "react-router-dom";
 
 export default function RecordingsSection() {
-  const [showRegisterModal, setShowRegisterModal] = useState(false);
-  const { isCloudEngineerEnabled } = useContext(PreAppContext);
+  const navigate = useNavigate();
   const { removeEvent } = useContext(AppContext);
-  const { setActions } = useTopBarActions();
   const [events, setEvents] = useState([]);
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [editEvent, setEditEvent] = useState(null);
 
   const { isFetched: isFetchedEvents, data: eventsData } = useEvents();
 
   useEffect(() => {
-    if (isFetchedEvents) {
-      const sorted = [...eventsData].sort(
-        (a, b) => new Date(b.eventDate) - new Date(a.eventDate),
-      );
+    if (eventsData) {
+      const sorted = eventsData.items
+        .filter(
+          (event) =>
+            event.status === "Published" ||
+            allowsContentAction(event, "PATCH") ||
+            allowsContentAction(event, "DELETE"),
+        )
+        .sort((a, b) => new Date(b.eventDate) - new Date(a.eventDate));
       setEvents(sorted);
     }
   }, [isFetchedEvents, eventsData]);
 
-  useEffect(() => {
-    if (!isCloudEngineerEnabled) {
-      setActions(null);
-      return;
-    }
-    setActions(
-      <TrackedButton
-        trackName="RegisterEvent"
-        rybbitEvent={{ name: "event:registration:submitted" }}
-        size="sm"
-        onClick={() => setShowRegisterModal(true)}
-      >
-        Register Event
-      </TrackedButton>,
-    );
-    return () => setActions(null);
-  }, [isCloudEngineerEnabled]);
-
   return (
     <>
-      {showRegisterModal && (
-        <EventRegisterModal
-          isOpen={showRegisterModal}
-          onClose={() => setShowRegisterModal(false)}
-        />
-      )}
-      {showEditModal && editEvent && (
-        <EventEditModal
-          isOpen={showEditModal}
-          event={editEvent}
-          onClose={() => {
-            setShowEditModal(false);
-            setEditEvent(null);
-          }}
-        />
-      )}
       {showDeleteModal && (
         <Dialog
           open={showDeleteModal}
@@ -119,14 +83,12 @@ export default function RecordingsSection() {
             <EventRecord
               key={event.id}
               event={event}
-              isCloudEngineerEnabled={isCloudEngineerEnabled}
               onDeleteClick={() => {
                 setSelectedEventId(event.id);
                 setShowDeleteModal(true);
               }}
               onEditClick={() => {
-                setEditEvent(event);
-                setShowEditModal(true);
+                navigate(`/events/edit/${event.id}`);
               }}
             />
           ))}

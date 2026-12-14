@@ -1,7 +1,7 @@
-import { test } from "../base";
+import { test } from "../base.js";
 
 // @ts-check
-const { expect } = require("@playwright/test");
+import { expect } from "@playwright/test";
 
 const testUserName00 = "Hristiyana Toteva hritote@";
 const testUserSearchQuery00 = "Hristi";

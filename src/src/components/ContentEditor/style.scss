@@ -1,0 +1,99 @@
+@use "tiptap/styles/variables" as *;
+@use "tiptap/styles/keyframe-animations" as *;
+
+.editor-primary {
+  display: flex;
+  flex-direction: column;
+}
+
+.simple-tag {
+  background-color: rgb(197, 130, 130);
+  border-color: rgb(197, 130, 130);
+  border-radius: 9px;
+  border: 5px solid;
+  margin: 0px 5px 0px 0px;
+  font-weight: 700;
+
+  &.orange {
+    background-color: var(--orange-colour);
+    border-color: var(--orange-colour);
+    color: #ffffff;
+  }
+
+  &.blue {
+    background-color: var(--blue-colour);
+    border-color: var(--blue-colour);
+    color: #ffffff;
+  }
+
+  &.red {
+    background-color: var(--red-colour);
+    border-color: var(--red-colour);
+    color: #ffffff;
+  }
+
+  &.green {
+    background-color: var(--green-colour);
+    border-color: var(--green-colour);
+    color: #ffffff;
+  }
+
+  &.yellow {
+    background-color: var(--yellow-colour);
+    border-color: var(--yellow-colour);
+    color: #ffffff;
+  }
+}
+
+.tiptap-button-icon {
+  &.orange {
+    color: var(--orange-colour) !important;
+  }
+
+  &.blue {
+    color: var(--blue-colour) !important;
+  }
+
+  &.red {
+    color: var(--red-colour) !important;
+  }
+
+  &.green {
+    color: var(--green-colour) !important;
+  }
+
+  &.yellow {
+    color: var(--yellow-colour) !important;
+  }
+}
+
+.shared-content-editor {
+  min-width: 0;
+  max-width: 100%;
+
+  &.is-editable {
+    border: 1px solid var(--border-card, #ccc);
+    border-radius: 6px;
+
+    .tiptap.ProseMirror {
+      min-height: 10rem;
+      padding: 1rem;
+      margin: 0;
+    }
+  }
+
+  .tiptap-toolbar {
+    flex-wrap: wrap;
+    position: relative;
+  }
+
+  .tiptap.ProseMirror {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  &.is-readonly .tiptap.ProseMirror {
+    padding: 0;
+    margin: 0;
+  }
+}
